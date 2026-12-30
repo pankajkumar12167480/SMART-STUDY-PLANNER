@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}{% if object %}Edit Study Goal{% else %}New Study Goal{% endif %} — StudyFlow{% endblock %}
+
+{% block breadcrumbs %}
+<nav class="saas-breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'dashboard:index' %}">Dashboard</a>
+  <span class="saas-breadcrumb-sep"><i class="bi bi-chevron-right"></i></span>
+  <a href="{% url 'planner:goals' %}">Study Goals</a>
+  <span class="saas-breadcrumb-sep"><i class="bi bi-chevron-right"></i></span>
+  <span class="saas-breadcrumb-current">{% if object %}Edit{% else %}New Goal{% endif %}</span>
+</nav>
+{% endblock %}
+
+{% block page_header %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <div>
+    <h1 class="h4 fw-bold mb-1">{% if object %}Edit Study Goal{% else %}Create Study Goal{% endif %}</h1>
+    <p class="text-muted small mb-0">Define measurable hour or task targets for a date range.</p>
+  </div>
+  <a href="{% url 'planner:goals' %}" class="btn btn-ghost btn-sm"><i class="bi bi-arrow-left me-1"></i>Back</a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col-lg-7">
+    <div class="saas-card saas-card-body">
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger small border-0 mb-3">
+            {% for err in form.non_field_errors %}<div>{{ err }}</div>{% endfor %}
+          </div>
+        {% endif %}
+        {% include "components/_form_field.html" with field=form.title %}
+        <div class="row">
+          <div class="col-sm-6">{% include "components/_form_field.html" with field=form.goal_type %}</div>
+          <div class="col-sm-6">{% include "components/_form_field.html" with field=form.subject %}</div>
+        </div>
+        <div class="row">
+          <div class="col-sm-4">{% include "components/_form_field.html" with field=form.target_value %}</div>
+          <div class="col-sm-4">{% include "components/_form_field.html" with field=form.start_date %}</div>
+          <div class="col-sm-4">{% include "components/_form_field.html" with field=form.end_date %}</div>
+        </div>
+        {% include "components/_form_field.html" with field=form.is_active %}
+        <div class="d-flex justify-content-end gap-2 border-top pt-3 mt-2">
+          <a href="{% url 'planner:goals' %}" class="btn btn-ghost">Cancel</a>
+          <button type="submit" class="btn btn-brand" data-loading-text="Saving...">Save Goal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}Tasks &amp; Assignments — StudyFlow{% endblock %}
+
+{% block breadcrumbs %}
+<nav class="saas-breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'dashboard:index' %}">Dashboard</a>
+  <span class="saas-breadcrumb-sep"><i class="bi bi-chevron-right"></i></span>
+  <span class="saas-breadcrumb-current">Tasks</span>
+</nav>
+{% endblock %}
+
+{% block page_header %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+  <div>
+    <h1 class="h4 fw-bold mb-1">Tasks &amp; Assignments</h1>
+    <p class="text-muted small mb-0">{{ pending_count }} pending &middot; {{ overdue_count }} overdue &middot; {{ completed_count }} completed</p>
+  </div>
+  <a href="{% url 'tasks:create' %}" class="btn btn-brand btn-sm"><i class="bi bi-plus-lg me-1"></i>New Task</a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="saas-card saas-card-body mb-4">
+  <form method="get" class="row g-2 align-items-center">
+    <div class="col-md-4">
+      <input type="search" name="q" value="{{ search_query }}" class="form-control" placeholder="Search tasks...">
+    </div>
+    <div class="col-md-2">
+      <select name="status" class="form-select">
+        <option value="">All Statuses</option>
+        <option value="todo" {% if selected_status == "todo" %}selected{% endif %}>To Do</option>
+        <option value="in_progress" {% if selected_status == "in_progress" %}selected{% endif %}>In Progress</option>
+        <option value="completed" {% if selected_status == "completed" %}selected{% endif %}>Completed</option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <select name="priority" class="form-select">
+        <option value="">All Priorities</option>
+        <option value="urgent" {% if selected_priority == "urgent" %}selected{% endif %}>Urgent</option>
+        <option value="high" {% if selected_priority == "high" %}selected{% endif %}>High</option>
+        <option value="medium" {% if selected_priority == "medium" %}selected{% endif %}>Medium</option>
+        <option value="low" {% if selected_priority == "low" %}selected{% endif %}>Low</option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <select name="subject" class="form-select">
+        <option value="">All Subjects</option>
+        {% for subj in subjects %}
+          <option value="{{ subj.pk }}" {% if selected_subject == subj.pk|stringformat:"s" %}selected{% endif %}>{{ subj.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+      <button type="submit" class="btn btn-brand btn-sm flex-grow-1">Apply</button>
+      <a href="{% url 'tasks:list' %}" class="btn btn-ghost btn-sm">Reset</a>
+    </div>
+  </form>
+</div>
+
+{% if tasks %}
+  <div class="saas-card overflow-hidden">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr class="small text-muted">
+            <th style="width: 52px;">Done</th>
+            <th>Task</th>
+            <th>Subject</th>
+            <th>Priority</th>
+            <th>Status</th>
+            <th>Due Date</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for task in tasks %}
+            <tr>
+              <td>
+                <form method="post" action="{% url 'tasks:toggle' task.pk %}">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm {% if task.status == 'completed' %}btn-success{% else %}btn-ghost{% endif %} px-2 py-1" title="Toggle status">
+                    <i class="bi {% if task.status == 'completed' %}bi-check-lg{% else %}bi-circle{% endif %}"></i>
+                  </button>
+                </form>
+              </td>
+              <td>
+                <div class="fw-semibold small {% if task.status == 'completed' %}text-decoration-line-through text-muted{% else %}text-dark{% endif %}">
+                  {{ task.title }}
+                </div>
+                <div class="text-muted" style="font-size: 0.75rem;">{{ task.get_task_type_display }} &middot; {{ task.estimated_minutes }}m est.</div>
+              </td>
+              <td class="small text-secondary">{{ task.subject.name|default:"General" }}</td>
+              <td><span class="badge badge-soft-{{ task.priority_tone }}">{{ task.get_priority_display }}</span></td>
+              <td><span class="badge badge-soft-{{ task.status_tone }}">{{ task.get_status_display }}</span></td>
+              <td class="small {% if task.is_overdue %}text-danger fw-semibold{% else %}text-muted{% endif %}">
+                {{ task.due_date|date:"M d, Y · H:i" }}
+              </td>
+              <td class="text-end">
+                <div class="row-actions d-inline-flex gap-1">
+                  <a href="{% url 'tasks:edit' task.pk %}" class="btn btn-ghost btn-sm py-1 px-2" title="Edit"><i class="bi bi-pencil"></i></a>
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-sm py-1 px-2 text-danger"
+                    data-confirm-title="Delete Task"
+                    data-confirm-message="Are you sure you want to delete '{{ task.title }}'?"
+                    data-confirm-action="{% url 'tasks:delete' task.pk %}"
+                    title="Delete"
+                  ><i class="bi bi-trash"></i></button>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% include "components/_pagination.html" %}
+{% else %}
+  {% url 'tasks:create' as create_task_url %}
+  {% include "components/_empty_state.html" with icon="bi-check2-square" title="No Tasks Match Your Filter" description="Create assignments, projects, or revision tasks to stay ahead of deadlines." cta_url=create_task_url cta_label="Create Task" %}
+{% endif %}
+{% endblock %}

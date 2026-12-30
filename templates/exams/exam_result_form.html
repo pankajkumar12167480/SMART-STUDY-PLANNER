@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Record Marks — {{ exam.title }}{% endblock %}
+
+{% block breadcrumbs %}
+<nav class="saas-breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'dashboard:index' %}">Dashboard</a>
+  <span class="saas-breadcrumb-sep"><i class="bi bi-chevron-right"></i></span>
+  <a href="{% url 'exams:list' %}">Exams</a>
+  <span class="saas-breadcrumb-sep"><i class="bi bi-chevron-right"></i></span>
+  <span class="saas-breadcrumb-current">Record Marks</span>
+</nav>
+{% endblock %}
+
+{% block page_header %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <div>
+    <h1 class="h4 fw-bold mb-1">Record Exam Marks</h1>
+    <p class="text-muted small mb-0">{{ exam.title }} &middot; {{ exam.subject.name }}</p>
+  </div>
+  <a href="{% url 'exams:list' %}" class="btn btn-ghost btn-sm"><i class="bi bi-arrow-left me-1"></i>Back to Exams</a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col-lg-6">
+    <div class="saas-card saas-card-body">
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger small border-0 mb-3">
+            {% for err in form.non_field_errors %}<div>{{ err }}</div>{% endfor %}
+          </div>
+        {% endif %}
+        <div class="row">
+          <div class="col-sm-4">{% include "components/_form_field.html" with field=form.obtained_marks %}</div>
+          <div class="col-sm-4">{% include "components/_form_field.html" with field=form.max_marks %}</div>
+          <div class="col-sm-4">{% include "components/_form_field.html" with field=form.weightage_percent %}</div>
+        </div>
+        {% include "components/_form_field.html" with field=form.remarks %}
+        <div class="d-flex justify-content-end gap-2 border-top pt-3 mt-2">
+          <a href="{% url 'exams:list' %}" class="btn btn-ghost">Cancel</a>
+          <button type="submit" class="btn btn-brand" data-loading-text="Saving...">Save Marks</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% load static core_tags %}
+
+{% block title %}Study Timer — StudyFlow{% endblock %}
+
+{% block breadcrumbs %}
+<nav class="saas-breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'dashboard:index' %}">Dashboard</a>
+  <span class="saas-breadcrumb-sep"><i class="bi bi-chevron-right"></i></span>
+  <span class="saas-breadcrumb-current">Study Timer</span>
+</nav>
+{% endblock %}
+
+{% block page_header %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+  <div>
+    <h1 class="h4 fw-bold mb-1">Pomodoro &amp; Study Timer</h1>
+    <p class="text-muted small mb-0">Server-persisted timer across refreshes with automatic daily and weekly tracking.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'timer:sessions' %}" class="btn btn-ghost btn-sm"><i class="bi bi-clock-history me-1"></i>Session History</a>
+    <a href="{% url 'timer:manual_create' %}" class="btn btn-ghost btn-sm"><i class="bi bi-plus-circle me-1"></i>Log Manual Time</a>
+    <a href="{% url 'timer:preferences' %}" class="btn btn-ghost btn-sm"><i class="bi bi-sliders me-1"></i>Timer Settings</a>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-12 col-md-6">
+    <div class="saas-card saas-card-hover stat-card d-flex align-items-center justify-content-between">
+      <div>
+        <div class="stat-label mb-1">Today's Study Hours</div>
+        <div class="stat-value fs-4" id="timerDailyHours">{{ today_hours }}h ({{ today_minutes }}m)</div>
+      </div>
+      <span class="stat-icon stat-icon-primary"><i class="bi bi-sun"></i></span>
+    </div>
+  </div>
+  <div class="col-12 col-md-6">
+    <div class="saas-card saas-card-hover stat-card d-flex align-items-center justify-content-between">
+      <div>
+        <div class="stat-label mb-1">This Week's Study Hours</div>
+        <div class="stat-value fs-4" id="timerWeeklyHours">{{ weekly_hours }}h ({{ weekly_minutes }}m)</div>
+      </div>
+      <span class="stat-icon stat-icon-success"><i class="bi bi-calendar-week"></i></span>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div
+      id="pomodoroRoot"
+      class="saas-card saas-card-body text-center"
+      data-focus-minutes="{{ prefs.focus_minutes }}"
+      data-short-break-minutes="{{ prefs.short_break_minutes }}"
+      data-long-break-minutes="{{ prefs.long_break_minutes }}"
+      data-cycles-before-long="{{ prefs.cycles_before_long_break }}"
+      data-csrf-token="{{ csrf_token }}"
+      data-start-url="{% url 'timer:api_start' %}"
+      data-pause-url="{% url 'timer:api_pause' %}"
+      data-resume-url="{% url 'timer:api_resume' %}"
+      data-stop-url="{% url 'timer:api_stop' %}"
+      data-discard-url="{% url 'timer:api_discard' %}"
+    >
+      <div class="d-flex flex-wrap justify-content-center gap-2 mb-4">
+        <button type="button" class="btn btn-brand btn-sm" data-timer-mode="focus">Pomodoro ({{ prefs.focus_minutes }}m)</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-timer-mode="short_break">Short Break ({{ prefs.short_break_minutes }}m)</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-timer-mode="long_break">Long Break ({{ prefs.long_break_minutes }}m)</button>
+      </div>
+
+      <span id="timerStateBadge" class="badge badge-soft-neutral mb-2">Ready</span>
+      <div class="text-uppercase small fw-semibold text-primary mb-1" id="timerModeLabel">Focus Session</div>
+      <div class="display-1 fw-bold text-dark my-2" id="timerDisplay" style="letter-spacing: -0.04em;">
+        {{ prefs.focus_minutes|stringformat:"02d" }}:00
+      </div>
+      <div class="text-muted small mb-4">Pomodoro Cycles Completed: <strong id="timerCycleCount">0</strong></div>
+
+      <div class="row g-3 text-start mb-4">
+        <div class="col-sm-6">
+          <label class="form-label" for="timerSubjectNameInput">Subject <span class="text-danger">*</span></label>
+          <input
+            type="text"
+            id="timerSubjectNameInput"
+            class="form-control"
+            placeholder="Enter subject name..."
+            autocomplete="off"
+          >
+        </div>
+        <div class="col-sm-6">
+          <label class="form-label" for="timerTaskSelect">Linked Task (Optional)</label>
+          <select id="timerTaskSelect" class="form-select">
+            <option value="">No specific task</option>
+            {% for task in tasks %}
+              <option value="{{ task.pk }}">{{ task.title }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-12">
+          <label class="form-label" for="timerSessionNotes">Session Notes (Optional)</label>
+          <input type="text" id="timerSessionNotes" class="form-control" placeholder="What topic or problem set are you working on?">
+        </div>
+      </div>
+
+      <div class="d-flex flex-wrap justify-content-center gap-2">
+        <button type="button" id="timerStartBtn" class="btn btn-brand px-4">
+          <i class="bi bi-play-fill me-1"></i>Start Session
+        </button>
+        <button type="button" id="timerPauseBtn" class="btn btn-warning text-dark fw-medium px-3 d-none">
+          <i class="bi bi-pause-fill me-1"></i>Pause
+        </button>
+        <button type="button" id="timerResumeBtn" class="btn btn-brand px-3 d-none">
+          <i class="bi bi-play-fill me-1"></i>Resume
+        </button>
+        <button type="button" id="timerStopBtn" class="btn btn-success px-3 d-none">
+          <i class="bi bi-stop-circle me-1"></i>Stop &amp; Save
+        </button>
+        <button type="button" id="timerDiscardBtn" class="btn btn-ghost px-3 text-danger d-none">
+          <i class="bi bi-x-circle me-1"></i>Discard
+        </button>
+      </div>
+
+      <div id="timerStatusBanner" class="d-none"></div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="saas-card h-100">
+      <div class="saas-card-header">
+        <div>
+          <h2 class="h6 fw-semibold mb-0">Today's Logged Sessions</h2>
+          <p class="text-muted small mb-0">Automatically updated when sessions complete</p>
+        </div>
+        <a href="{% url 'timer:sessions' %}" class="small fw-semibold">Full History</a>
+      </div>
+      <div class="saas-card-body" id="todaysSessionsList">
+        {% for session in todays_sessions %}
+          <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+            <div>
+              <div class="small fw-semibold text-dark">{{ session.subject.name }}</div>
+              <div class="text-muted" style="font-size: 0.75rem;">
+                {{ session.started_at|date:"H:i" }} &middot; {{ session.get_mode_display }}
+              </div>
+            </div>
+            <span class="badge badge-soft-primary">{{ session.duration_minutes|format_minutes }}</span>
+          </div>
+        {% empty %}
+          <p class="text-muted small text-center py-4 mb-0" id="todaysSessionsEmpty">No sessions logged today yet. Start your first focus session!</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{{ active_timer_json|json_script:"activeTimerData" }}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/pomodoro.js' %}?v=3"></script>
+{% endblock %}

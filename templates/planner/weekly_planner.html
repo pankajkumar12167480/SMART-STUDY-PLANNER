@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% load core_tags %}
+
+{% block title %}Weekly Study Planner — StudyFlow{% endblock %}
+
+{% block breadcrumbs %}
+<nav class="saas-breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'dashboard:index' %}">Dashboard</a>
+  <span class="saas-breadcrumb-sep"><i class="bi bi-chevron-right"></i></span>
+  <a href="{% url 'planner:daily' %}">Planner</a>
+  <span class="saas-breadcrumb-sep"><i class="bi bi-chevron-right"></i></span>
+  <span class="saas-breadcrumb-current">Weekly View</span>
+</nav>
+{% endblock %}
+
+{% block page_header %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+  <div>
+    <h1 class="h4 fw-bold mb-1">Weekly Study Planner</h1>
+    <p class="text-muted small mb-0">{{ week_start|date:"M d" }} – {{ week_end|date:"M d, Y" }}</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'planner:daily' %}" class="btn btn-ghost btn-sm"><i class="bi bi-calendar-day me-1"></i>Daily View</a>
+    <a href="{% url 'planner:block_create' %}" class="btn btn-brand btn-sm"><i class="bi bi-plus-lg me-1"></i>Schedule Block</a>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="saas-card saas-card-body mb-4 d-flex justify-content-between align-items-center">
+  <a href="?week_start={{ prev_week|date:'Y-m-d' }}" class="btn btn-ghost btn-sm"><i class="bi bi-chevron-left"></i> Previous Week</a>
+  <a href="{% url 'planner:weekly' %}" class="btn btn-ghost btn-sm">Current Week</a>
+  <a href="?week_start={{ next_week|date:'Y-m-d' }}" class="btn btn-ghost btn-sm">Next Week <i class="bi bi-chevron-right"></i></a>
+</div>
+
+<div class="row g-3">
+  {% for day in days %}
+    <div class="col-12 col-md-6 col-xl-4">
+      <div class="saas-card saas-card-hover h-100 {% if day.is_today %}border-primary{% endif %}">
+        <div class="saas-card-header py-2">
+          <div>
+            <span class="fw-semibold small text-dark">{{ day.date|date:"l" }}</span>
+            <span class="text-muted small ms-1">{{ day.date|date:"M d" }}</span>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <span class="badge badge-soft-neutral">{{ day.total_minutes|format_minutes }}</span>
+            <a href="{% url 'planner:block_create' %}?date={{ day.date|date:'Y-m-d' }}" class="btn btn-ghost btn-sm py-0 px-1" title="Add block"><i class="bi bi-plus"></i></a>
+          </div>
+        </div>
+        <div class="saas-card-body p-3">
+          {% for block in day.blocks %}
+            <div class="p-2 rounded border mb-2 bg-light" style="border-left: 4px solid {{ block.subject.color_hex }} !important;">
+              <div class="d-flex justify-content-between align-items-center gap-1">
+                <span class="fw-semibold text-dark" style="font-size: 0.78rem;">{{ block.start_time|time:"H:i" }}–{{ block.end_time|time:"H:i" }}</span>
+                <span class="badge badge-soft-{{ block.status_tone }}" style="font-size: 0.68rem;">{{ block.get_status_display }}</span>
+              </div>
+              <div class="small fw-medium text-dark text-truncate">{{ block.title }}</div>
+              <div class="text-muted" style="font-size: 0.72rem;">{{ block.subject.name }}</div>
+            </div>
+          {% empty %}
+            <p class="text-muted small mb-0 text-center py-3">No sessions planned</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

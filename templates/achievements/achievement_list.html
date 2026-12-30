@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% load core_tags %}
+
+{% block title %}Streaks &amp; Achievements — StudyFlow{% endblock %}
+
+{% block breadcrumbs %}
+<nav class="saas-breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'dashboard:index' %}">Dashboard</a>
+  <span class="saas-breadcrumb-sep"><i class="bi bi-chevron-right"></i></span>
+  <span class="saas-breadcrumb-current">Streaks &amp; Badges</span>
+</nav>
+{% endblock %}
+
+{% block page_header %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+  <div>
+    <h1 class="h4 fw-bold mb-1">Study Streaks &amp; Achievements</h1>
+    <p class="text-muted small mb-0">{{ earned_count }} of {{ total_badges }} milestone badges unlocked.</p>
+  </div>
+  <a href="{% url 'timer:workspace' %}" class="btn btn-brand btn-sm"><i class="bi bi-play-fill me-1"></i>Keep Streak Alive</a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    {% include "components/_stat_card.html" with label="Current Streak" value=streak.current_streak|stringformat:"s"|add:" Days" subtitle="Consecutive study days" icon="bi-fire" tone="warning" %}
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    {% include "components/_stat_card.html" with label="Longest Streak" value=streak.longest_streak|stringformat:"s"|add:" Days" subtitle="Personal record" icon="bi-trophy" tone="success" %}
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    {% include "components/_stat_card.html" with label="Total Study Time" value=metrics.total_minutes|format_minutes subtitle="Across all subjects" icon="bi-clock-history" tone="primary" %}
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    {% include "components/_stat_card.html" with label="Pomodoro Cycles" value=metrics.pomodoro_count subtitle="Completed focus blocks" icon="bi-stopwatch" tone="info" %}
+  </div>
+</div>
+
+<div class="row g-4">
+  {% for item in badge_cards %}
+    <div class="col-12 col-md-6 col-xl-4">
+      <div class="saas-card saas-card-hover h-100 {% if item.is_earned %}border-success{% endif %}">
+        <div class="saas-card-body">
+          <div class="d-flex align-items-start gap-3 mb-3">
+            <span class="stat-icon {% if item.is_earned %}stat-icon-success{% else %}stat-icon-primary opacity-50{% endif %}">
+              <i class="bi {{ item.badge.icon_class }}"></i>
+            </span>
+            <div class="flex-grow-1">
+              <div class="d-flex justify-content-between align-items-center">
+                <h2 class="h6 fw-bold mb-0">{{ item.badge.name }}</h2>
+                {% if item.is_earned %}
+                  <span class="badge badge-soft-success">Unlocked</span>
+                {% else %}
+                  <span class="badge badge-soft-neutral">Locked</span>
+                {% endif %}
+              </div>
+              <p class="text-muted small mb-0 mt-1">{{ item.badge.description }}</p>
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-between small mb-1">
+            <span class="text-muted">Progress ({{ item.current_value }} / {{ item.badge.threshold }})</span>
+            <span class="fw-semibold text-dark">{{ item.progress }}%</span>
+          </div>
+          <div class="progress progress-saas">
+            <div class="progress-bar" style="width: {{ item.progress }}%;"></div>
+          </div>
+
+          {% if item.earned_at %}
+            <div class="text-success mt-2" style="font-size: 0.75rem;">
+              <i class="bi bi-check-circle me-1"></i>Earned on {{ item.earned_at|date:"M d, Y" }}
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

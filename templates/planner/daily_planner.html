@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% load core_tags %}
+
+{% block title %}Daily Study Planner — StudyFlow{% endblock %}
+
+{% block breadcrumbs %}
+<nav class="saas-breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'dashboard:index' %}">Dashboard</a>
+  <span class="saas-breadcrumb-sep"><i class="bi bi-chevron-right"></i></span>
+  <span class="saas-breadcrumb-current">Daily Planner</span>
+</nav>
+{% endblock %}
+
+{% block page_header %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+  <div>
+    <h1 class="h4 fw-bold mb-1">Daily Study Planner</h1>
+    <p class="text-muted small mb-0">{{ selected_date|date:"l, F j, Y" }} &middot; {{ completed_minutes|format_minutes }} of {{ total_planned_minutes|format_minutes }} completed</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'planner:weekly' %}" class="btn btn-ghost btn-sm"><i class="bi bi-calendar3-week me-1"></i>Weekly View</a>
+    <a href="{% url 'planner:block_create' %}?date={{ selected_date|date:'Y-m-d' }}" class="btn btn-brand btn-sm"><i class="bi bi-plus-lg me-1"></i>Schedule Block</a>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="saas-card saas-card-body mb-4 d-flex flex-wrap align-items-center justify-content-between gap-2">
+  <div class="d-flex gap-2">
+    <a href="?date={{ prev_date|date:'Y-m-d' }}" class="btn btn-ghost btn-sm"><i class="bi bi-chevron-left"></i> Prev Day</a>
+    <a href="{% url 'planner:daily' %}" class="btn btn-ghost btn-sm">Today</a>
+    <a href="?date={{ next_date|date:'Y-m-d' }}" class="btn btn-ghost btn-sm">Next Day <i class="bi bi-chevron-right"></i></a>
+  </div>
+  <form method="get" class="d-flex gap-2 align-items-center">
+    <input type="date" name="date" value="{{ selected_date|date:'Y-m-d' }}" class="form-control form-control-sm">
+    <button type="submit" class="btn btn-brand btn-sm">Go</button>
+  </form>
+</div>
+
+{% if blocks %}
+  <div class="saas-card">
+    <div class="saas-card-body">
+      {% for block in blocks %}
+        <div class="schedule-item align-items-center">
+          <div class="schedule-time-pill">
+            <div>{{ block.start_time|time:"H:i" }} - {{ block.end_time|time:"H:i" }}</div>
+            <div class="text-muted fw-normal" style="font-size: 0.72rem;">{{ block.duration_minutes|format_minutes }}</div>
+          </div>
+          <div class="schedule-accent-bar align-self-stretch" style="background-color: {{ block.subject.color_hex }};"></div>
+          <div class="flex-grow-1 min-w-0">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <span class="fw-semibold small text-dark">{{ block.title }}</span>
+              <span class="badge badge-soft-neutral">{{ block.subject.name }}</span>
+              <span class="badge badge-soft-{{ block.status_tone }}">{{ block.get_status_display }}</span>
+            </div>
+            {% if block.notes %}
+              <div class="text-muted small mt-1">{{ block.notes }}</div>
+            {% endif %}
+          </div>
+          <div class="d-flex align-items-center gap-1 flex-shrink-0">
+            <form method="post" action="{% url 'planner:block_status' block.pk %}">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-ghost btn-sm py-1 px-2" title="Toggle completed">
+                <i class="bi {% if block.status == 'completed' %}bi-check-circle-fill text-success{% else %}bi-check-circle{% endif %}"></i>
+              </button>
+            </form>
+            <a href="{% url 'planner:block_edit' block.pk %}" class="btn btn-ghost btn-sm py-1 px-2" title="Edit"><i class="bi bi-pencil"></i></a>
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm py-1 px-2 text-danger"
+              data-confirm-title="Delete Study Block"
+              data-confirm-message="Remove '{{ block.title }}' from your schedule?"
+              data-confirm-action="{% url 'planner:block_delete' block.pk %}"
+              title="Delete"
+            ><i class="bi bi-trash"></i></button>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+{% else %}
+  {% url 'planner:block_create' as create_block_url %}
+  {% include "components/_empty_state.html" with icon="bi-calendar-plus" title="No Study Blocks Scheduled" description="Time-block your study sessions for this day to eliminate guesswork and track planned vs. actual hours." cta_url=create_block_url cta_label="Schedule Study Block" %}
+{% endif %}
+{% endblock %}

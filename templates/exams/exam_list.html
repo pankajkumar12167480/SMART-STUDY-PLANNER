@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Exams &amp; Marks — StudyFlow{% endblock %}
+
+{% block breadcrumbs %}
+<nav class="saas-breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'dashboard:index' %}">Dashboard</a>
+  <span class="saas-breadcrumb-sep"><i class="bi bi-chevron-right"></i></span>
+  <span class="saas-breadcrumb-current">Exams &amp; Marks</span>
+</nav>
+{% endblock %}
+
+{% block page_header %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+  <div>
+    <h1 class="h4 fw-bold mb-1">Exams &amp; Marks</h1>
+    <p class="text-muted small mb-0">
+      {{ upcoming_count }} upcoming &middot; {{ completed_count }} completed
+      {% if average_percentage is not None %}&middot; Overall Average: <strong>{{ average_percentage }}%</strong>{% endif %}
+    </p>
+  </div>
+  <a href="{% url 'exams:create' %}" class="btn btn-brand btn-sm"><i class="bi bi-plus-lg me-1"></i>Schedule Exam</a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="saas-card saas-card-body mb-4">
+  <form method="get" class="row g-2 align-items-center">
+    <div class="col-md-5">
+      <select name="subject" class="form-select">
+        <option value="">All Subjects</option>
+        {% for subj in subjects %}
+          <option value="{{ subj.pk }}" {% if selected_subject == subj.pk|stringformat:"s" %}selected{% endif %}>{{ subj.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-4">
+      <select name="status" class="form-select">
+        <option value="">All Exams</option>
+        <option value="upcoming" {% if selected_status == "upcoming" %}selected{% endif %}>Upcoming</option>
+        <option value="completed" {% if selected_status == "completed" %}selected{% endif %}>Completed</option>
+      </select>
+    </div>
+    <div class="col-md-3 d-flex gap-2">
+      <button type="submit" class="btn btn-brand btn-sm flex-grow-1">Filter</button>
+      <a href="{% url 'exams:list' %}" class="btn btn-ghost btn-sm">Reset</a>
+    </div>
+  </form>
+</div>
+
+{% if exams %}
+  <div class="saas-card overflow-hidden">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr class="small text-muted">
+            <th>Exam</th>
+            <th>Subject</th>
+            <th>Type</th>
+            <th>Date &amp; Venue</th>
+            <th>Result / Marks</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for exam in exams %}
+            <tr>
+              <td>
+                <div class="fw-semibold small text-dark">{{ exam.title }}</div>
+                {% if exam.syllabus_scope %}
+                  <div class="text-muted" style="font-size: 0.75rem;">{{ exam.syllabus_scope|truncatechars:60 }}</div>
+                {% endif %}
+              </td>
+              <td class="small text-secondary">{{ exam.subject.name }}</td>
+              <td><span class="badge badge-soft-info">{{ exam.get_exam_type_display }}</span></td>
+              <td class="small text-muted">
+                <div>{{ exam.exam_date|date:"M d, Y · H:i" }}</div>
+                {% if exam.venue %}<div style="font-size: 0.74rem;">{{ exam.venue }}</div>{% endif %}
+              </td>
+              <td>
+                {% if exam.has_result %}
+                  <span class="badge badge-soft-{% if exam.result.passed %}success{% else %}danger{% endif %}">
+                    {{ exam.result.obtained_marks }}/{{ exam.result.max_marks }} ({{ exam.result.percentage }}% · {{ exam.result.letter_grade }})
+                  </span>
+                {% elif exam.is_completed %}
+                  <a href="{% url 'exams:result' exam.pk %}" class="badge badge-soft-warning text-decoration-none">Enter Marks</a>
+                {% else %}
+                  <span class="badge badge-soft-neutral">Scheduled</span>
+                {% endif %}
+              </td>
+              <td class="text-end">
+                <div class="row-actions d-inline-flex gap-1">
+                  <a href="{% url 'exams:result' exam.pk %}" class="btn btn-ghost btn-sm py-1 px-2" title="Record / Edit Marks"><i class="bi bi-award"></i></a>
+                  <a href="{% url 'exams:edit' exam.pk %}" class="btn btn-ghost btn-sm py-1 px-2" title="Edit"><i class="bi bi-pencil"></i></a>
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-sm py-1 px-2 text-danger"
+                    data-confirm-title="Delete Exam"
+                    data-confirm-message="Delete exam '{{ exam.title }}' and its recorded result?"
+                    data-confirm-action="{% url 'exams:delete' exam.pk %}"
+                    title="Delete"
+                  ><i class="bi bi-trash"></i></button>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% include "components/_pagination.html" %}
+{% else %}
+  {% url 'exams:create' as create_exam_url %}
+  {% include "components/_empty_state.html" with icon="bi-mortarboard" title="No Exams Scheduled" description="Add quizzes, midterms, and finals to get reminders and track your grades." cta_url=create_exam_url cta_label="Schedule Exam" %}
+{% endif %}
+{% endblock %}

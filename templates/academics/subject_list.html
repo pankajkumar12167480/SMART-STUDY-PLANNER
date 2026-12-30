@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% load core_tags %}
+
+{% block title %}Subjects — StudyFlow{% endblock %}
+
+{% block breadcrumbs %}
+<nav class="saas-breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'dashboard:index' %}">Dashboard</a>
+  <span class="saas-breadcrumb-sep"><i class="bi bi-chevron-right"></i></span>
+  <span class="saas-breadcrumb-current">Subjects</span>
+</nav>
+{% endblock %}
+
+{% block page_header %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+  <div>
+    <h1 class="h4 fw-bold mb-1">Subjects &amp; Courses</h1>
+    <p class="text-muted small mb-0">Organize enrolled courses, syllabus units, and target percentages.</p>
+  </div>
+  <a href="{% url 'academics:create' %}" class="btn btn-brand btn-sm">
+    <i class="bi bi-plus-lg me-1"></i>Add Subject
+  </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="saas-card saas-card-body mb-4">
+  <form method="get" class="row g-2 align-items-center">
+    <div class="col-md-6">
+      <input type="search" name="q" value="{{ search_query }}" class="form-control" placeholder="Search by subject name, code, or instructor...">
+    </div>
+    <div class="col-md-3">
+      <select name="status" class="form-select">
+        <option value="active" {% if status_filter == "active" %}selected{% endif %}>Active Subjects</option>
+        <option value="archived" {% if status_filter == "archived" %}selected{% endif %}>Archived</option>
+        <option value="all" {% if status_filter == "all" %}selected{% endif %}>All Subjects</option>
+      </select>
+    </div>
+    <div class="col-md-3 d-flex gap-2">
+      <button type="submit" class="btn btn-brand btn-sm flex-grow-1">Filter</button>
+      <a href="{% url 'academics:list' %}" class="btn btn-ghost btn-sm">Reset</a>
+    </div>
+  </form>
+</div>
+
+{% if subjects %}
+  <div class="row g-4">
+    {% for subject in subjects %}
+      <div class="col-12 col-md-6 col-xl-4">
+        <div class="saas-card saas-card-hover h-100 d-flex flex-column overflow-hidden">
+          <div style="height: 4px; background-color: {{ subject.color_hex }};"></div>
+          <div class="saas-card-body flex-grow-1">
+            <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
+              <div class="d-flex align-items-center gap-2 min-w-0">
+                <span class="subject-color-dot" style="background-color: {{ subject.color_hex }};"></span>
+                <h2 class="h6 fw-bold mb-0 text-truncate">{{ subject.name }}</h2>
+              </div>
+              {% if subject.code %}
+                <span class="badge badge-soft-neutral">{{ subject.code }}</span>
+              {% endif %}
+            </div>
+            <p class="text-muted small mb-3">
+              {{ subject.instructor|default:"Instructor not set" }} &middot; {{ subject.credits }} Credits
+            </p>
+
+            <div class="d-flex justify-content-between small mb-1">
+              <span class="text-muted">Syllabus Topics ({{ subject.completed_topic_count }}/{{ subject.topic_count }})</span>
+              <span class="fw-semibold text-dark">{{ subject.syllabus_progress_percent }}%</span>
+            </div>
+            <div class="progress progress-saas mb-3">
+              <div class="progress-bar" style="width: {{ subject.syllabus_progress_percent }}%; background: {{ subject.color_hex }};"></div>
+            </div>
+
+            <div class="d-flex justify-content-between text-muted small">
+              <span><i class="bi bi-clock me-1"></i>{{ subject.logged_minutes|default:0|format_minutes }}</span>
+              <span><i class="bi bi-bullseye me-1"></i>Target: {{ subject.target_percentage }}%</span>
+            </div>
+          </div>
+          <div class="px-3 py-2 border-top d-flex justify-content-between align-items-center bg-light">
+            <a href="{% url 'academics:detail' subject.pk %}" class="small fw-semibold">View Syllabus &rarr;</a>
+            <div class="d-flex gap-1">
+              <a href="{% url 'academics:edit' subject.pk %}" class="btn btn-ghost btn-sm py-1 px-2" title="Edit"><i class="bi bi-pencil"></i></a>
+              <button
+                type="button"
+                class="btn btn-ghost btn-sm py-1 px-2 text-danger"
+                data-confirm-title="Delete Subject"
+                data-confirm-message="Delete '{{ subject.name }}' and all associated syllabus topics?"
+                data-confirm-action="{% url 'academics:delete' subject.pk %}"
+                title="Delete"
+              ><i class="bi bi-trash"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+  {% include "components/_pagination.html" %}
+{% else %}
+  {% url 'academics:create' as add_subject_url %}
+  {% include "components/_empty_state.html" with icon="bi-journal-bookmark" title="No Subjects Found" description="Add your first course to track syllabus units, study sessions, assignments, and exams." cta_url=add_subject_url cta_label="Add Subject" %}
+{% endif %}
+{% endblock %}

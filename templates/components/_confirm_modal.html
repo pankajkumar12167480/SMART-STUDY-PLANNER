@@ -1,0 +1,20 @@
+<div class="modal fade" id="globalConfirmModal" tabindex="-1" aria-labelledby="confirmModalTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header border-bottom">
+        <h5 class="modal-title fw-semibold fs-6" id="confirmModalTitle">Confirm Action</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="text-secondary small mb-0" id="confirmModalMessage">Are you sure you want to proceed?</p>
+      </div>
+      <div class="modal-footer border-top">
+        <button type="button" class="btn btn-ghost btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <form method="post" id="confirmModalForm" action="">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-danger btn-sm">Confirm</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>

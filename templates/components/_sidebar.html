@@ -1,0 +1,43 @@
+<aside class="app-sidebar" id="desktopSidebar" aria-label="Primary Sidebar Navigation">
+  <div class="sidebar-brand">
+    <a href="{% url 'dashboard:index' %}" class="d-flex align-items-center text-decoration-none overflow-hidden">
+      <span class="brand-mark"><i class="bi bi-mortarboard-fill"></i></span>
+      <span class="brand-text">StudyFlow</span>
+    </a>
+    <button
+      type="button"
+      id="sidebarCollapseBtn"
+      class="btn btn-sm text-secondary p-1 border-0"
+      title="Toggle sidebar"
+      aria-label="Toggle sidebar"
+    >
+      <i class="bi bi-layout-sidebar-inset"></i>
+    </button>
+  </div>
+
+  <nav class="sidebar-nav">
+    {% include "components/_sidebar_nav.html" %}
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="d-flex align-items-center gap-2 overflow-hidden">
+      <div class="avatar-circle">
+        {% if student_profile and student_profile.avatar %}
+          <img src="{{ student_profile.avatar.url }}" alt="{{ request.user.full_name }}">
+        {% else %}
+          {{ request.user.initials }}
+        {% endif %}
+      </div>
+      <div class="sidebar-label text-truncate">
+        <div class="text-white fw-semibold small text-truncate">{{ request.user.full_name }}</div>
+        <div class="text-secondary" style="font-size: 0.72rem;">
+          {% if student_profile and student_profile.course_name %}
+            {{ student_profile.course_name }}
+          {% else %}
+            Semester {{ student_profile.semester|default:"1" }}
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</aside>

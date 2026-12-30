@@ -1,0 +1,423 @@
+{% extends "base.html" %}
+{% load static core_tags %}
+
+{% block title %}Dashboard — StudyFlow{% endblock %}
+
+{% block breadcrumbs %}
+<nav class="saas-breadcrumb" aria-label="Breadcrumb">
+  <span class="saas-breadcrumb-current">Dashboard</span>
+</nav>
+{% endblock %}
+
+{% block page_header %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+  <div>
+    <h1 class="h4 fw-bold mb-1">{{ greeting }}, {{ request.user.full_name }}</h1>
+    <p class="text-muted small mb-0">
+      {{ today_date|date:"l, F j, Y" }} &middot; Semester {{ profile.semester }}
+      {% if profile.course_name %}&middot; {{ profile.course_name }}{% endif %}
+    </p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'timer:workspace' %}" class="btn btn-ghost btn-sm d-inline-flex align-items-center gap-1">
+      <i class="bi bi-stopwatch"></i>
+      <span>Focus Timer</span>
+    </a>
+    <a href="{% url 'tasks:create' %}" class="btn btn-brand btn-sm d-inline-flex align-items-center gap-1">
+      <i class="bi bi-plus-lg"></i>
+      <span>Add Study Task</span>
+    </a>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- Top KPI Statistic Cards (100% DB-Driven) -->
+<div class="row g-3 mb-4">
+  <div class="col-12 col-sm-6 col-xl-3">
+    {% include "components/_stat_card.html" with label="Studied Today" value=completed_today_minutes|format_minutes subtitle=daily_target_subtitle icon="bi-clock-history" tone="primary" %}
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    {% include "components/_stat_card.html" with label="Pending Assignments" value=pending_tasks_count subtitle=overdue_tasks_count|stringformat:"s"|add:" overdue" icon="bi-check2-square" tone="warning" %}
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    {% include "components/_stat_card.html" with label="Upcoming Exams" value=upcoming_exams_count subtitle=nearest_exam_label icon="bi-mortarboard" tone="info" %}
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    {% include "components/_stat_card.html" with label="Active Study Streak" value=streak.current_streak|stringformat:"s"|add:" Days" subtitle="30d Consistency: "|add:analytics_summary.consistency_rate|stringformat:"s"|add:"%" icon="bi-fire" tone="success" %}
+  </div>
+</div>
+
+<!-- Compact Analytics Strip -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <a href="{% url 'analytics:dashboard' %}" class="text-decoration-none">
+      <div class="saas-card saas-card-hover px-3 py-2 d-flex align-items-center justify-content-between">
+        <span class="small text-muted">Weekly Study</span>
+        <span class="fw-bold small text-dark">{{ analytics_summary.weekly_study_hours }}h</span>
+      </div>
+    </a>
+  </div>
+  <div class="col-6 col-lg-3">
+    <a href="{% url 'tasks:list' %}" class="text-decoration-none">
+      <div class="saas-card saas-card-hover px-3 py-2 d-flex align-items-center justify-content-between">
+        <span class="small text-muted">Task Completion</span>
+        <span class="fw-bold small text-dark">{{ analytics_summary.task_completion_rate }}%</span>
+      </div>
+    </a>
+  </div>
+  <div class="col-6 col-lg-3">
+    <a href="{% url 'planner:goals' %}" class="text-decoration-none">
+      <div class="saas-card saas-card-hover px-3 py-2 d-flex align-items-center justify-content-between">
+        <span class="small text-muted">Goal Rate</span>
+        <span class="fw-bold small text-dark">{{ analytics_summary.goal_completion_rate }}%</span>
+      </div>
+    </a>
+  </div>
+  <div class="col-6 col-lg-3">
+    <a href="{% url 'exams:list' %}" class="text-decoration-none">
+      <div class="saas-card saas-card-hover px-3 py-2 d-flex align-items-center justify-content-between">
+        <span class="small text-muted">Exam Avg</span>
+        <span class="fw-bold small text-dark">{{ analytics_summary.avg_exam_score }}%</span>
+      </div>
+    </a>
+  </div>
+</div>
+
+<!-- Row 1: Weekly Study Activity Chart + Daily Goal Indicator -->
+<div class="row g-4 mb-4">
+  <div class="col-12 col-xl-8">
+    <div class="saas-card h-100">
+      <div class="saas-card-header">
+        <div>
+          <h2 class="h6 fw-semibold mb-0">Weekly Study Activity</h2>
+          <p class="text-muted small mb-0">Logged focus hours compared with your planned schedule</p>
+        </div>
+        <select
+          id="weeklyChartRange"
+          data-api-url="{% url 'analytics:api_study_hours' %}"
+          class="form-select form-select-sm w-auto"
+          aria-label="Select chart range"
+        >
+          <option value="7" selected>Last 7 Days</option>
+          <option value="30">Last 30 Days</option>
+        </select>
+      </div>
+      <div class="saas-card-body">
+        <div style="height: 290px;">
+          <canvas id="weeklyStudyChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-xl-4">
+    <div class="saas-card h-100 d-flex flex-column">
+      <div class="saas-card-header">
+        <div>
+          <h2 class="h6 fw-semibold mb-0">Daily Goal Progress</h2>
+          <p class="text-muted small mb-0">Today's focus commitment</p>
+        </div>
+        <span class="badge badge-soft-primary">{{ daily_goal_percent }}%</span>
+      </div>
+      <div class="saas-card-body d-flex flex-column justify-content-between flex-grow-1 text-center">
+        <div class="my-2">
+          <div class="goal-ring-wrapper">
+            <svg class="goal-ring-svg" viewBox="0 0 152 152" aria-label="Daily goal progress ring">
+              <circle class="goal-ring-track" cx="76" cy="76" r="62"></circle>
+              <circle
+                class="goal-ring-fill js-goal-ring"
+                cx="76"
+                cy="76"
+                r="62"
+                data-percent="{{ daily_goal_percent }}"
+              ></circle>
+            </svg>
+            <div class="goal-ring-center">
+              <span class="fs-4 fw-bold text-dark">{{ daily_goal_percent }}%</span>
+              <span class="text-muted" style="font-size: 0.75rem;">Completed</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-2 text-start bg-light rounded-3 p-3 border mt-3">
+          <div class="col-6">
+            <div class="text-muted" style="font-size: 0.75rem;">Logged Today</div>
+            <div class="fw-semibold small text-dark">{{ completed_today_minutes|format_minutes }}</div>
+          </div>
+          <div class="col-6">
+            <div class="text-muted" style="font-size: 0.75rem;">Remaining</div>
+            <div class="fw-semibold small text-dark">{{ remaining_minutes|format_minutes }}</div>
+          </div>
+        </div>
+
+        <a href="{% url 'timer:workspace' %}" class="btn btn-brand btn-sm w-100 mt-3">
+          <i class="bi bi-play-fill me-1"></i>Start Focus Session
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Row 2: Subject-Wise Progress Cards + Today's Study Schedule -->
+<div class="row g-4 mb-4">
+  <div class="col-12 col-xl-7">
+    <div class="saas-card h-100">
+      <div class="saas-card-header">
+        <div>
+          <h2 class="h6 fw-semibold mb-0">Subject-Wise Progress</h2>
+          <p class="text-muted small mb-0">Syllabus coverage, study hours, and exam average</p>
+        </div>
+        <a href="{% url 'academics:list' %}" class="small fw-semibold">Manage Subjects</a>
+      </div>
+      <div class="saas-card-body">
+        {% if subject_progress_cards %}
+          <div class="row g-3">
+            {% for item in subject_progress_cards %}
+              <div class="col-12 col-md-6">
+                <a href="{% url 'academics:detail' item.subject.pk %}" class="text-decoration-none">
+                  <div class="subject-progress-card h-100">
+                    <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                      <div class="d-flex align-items-center gap-2 min-w-0">
+                        <span class="subject-color-dot" style="background-color: {{ item.subject.color_hex }};"></span>
+                        <span class="fw-semibold small text-dark text-truncate">{{ item.subject.name }}</span>
+                      </div>
+                      {% if item.subject.code %}
+                        <span class="badge badge-soft-neutral">{{ item.subject.code }}</span>
+                      {% endif %}
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center small mb-1">
+                      <span class="text-muted">Syllabus Coverage</span>
+                      <span class="fw-semibold text-dark">{{ item.progress }}%</span>
+                    </div>
+                    <div class="progress progress-saas mb-3">
+                      <div
+                        class="progress-bar"
+                        role="progressbar"
+                        style="width: {{ item.progress }}%; background: {{ item.subject.color_hex }};"
+                        aria-valuenow="{{ item.progress }}"
+                        aria-valuemin="0"
+                        aria-valuemax="100"
+                      ></div>
+                    </div>
+
+                    <div class="d-flex justify-content-between text-muted" style="font-size: 0.78rem;">
+                      <span><i class="bi bi-clock me-1"></i>{{ item.hours_studied }} logged</span>
+                      <span><i class="bi bi-graph-up me-1"></i>{{ item.avg_score }}</span>
+                    </div>
+                  </div>
+                </a>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          {% url 'academics:create' as add_subject_url %}
+          {% include "components/_empty_state.html" with icon="bi-journal-plus" title="No Subjects Added Yet" description="Add your enrolled semester courses to track syllabus progress, study hours, and exam scores." cta_url=add_subject_url cta_label="Add First Subject" %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-xl-5">
+    <div class="saas-card h-100">
+      <div class="saas-card-header">
+        <div>
+          <h2 class="h6 fw-semibold mb-0">Today's Study Schedule</h2>
+          <p class="text-muted small mb-0">Time-blocked plan for {{ today_date|date:"M d" }}</p>
+        </div>
+        <a href="{% url 'planner:daily' %}" class="small fw-semibold">Full Planner</a>
+      </div>
+      <div class="saas-card-body">
+        {% if todays_schedule %}
+          {% for block in todays_schedule %}
+            <div class="schedule-item">
+              <div class="schedule-time-pill">{{ block.start_time|time:"H:i" }} - {{ block.end_time|time:"H:i" }}</div>
+              <div class="schedule-accent-bar" style="background-color: {{ block.subject.color_hex }};"></div>
+              <div class="flex-grow-1 min-w-0">
+                <div class="d-flex align-items-center justify-content-between gap-2">
+                  <span class="fw-semibold small text-dark text-truncate">{{ block.subject.name }}</span>
+                  <span class="badge badge-soft-{{ block.status_tone }}">{{ block.get_status_display }}</span>
+                </div>
+                <div class="text-muted small text-truncate mt-1">{{ block.title }}</div>
+              </div>
+            </div>
+          {% endfor %}
+        {% else %}
+          {% url 'planner:block_create' as create_block_url %}
+          {% include "components/_empty_state.html" with icon="bi-calendar2-plus" title="No Blocks Scheduled Today" description="Plan focused study blocks for today so you stay on top of your daily target." cta_url=create_block_url cta_label="Schedule Study Block" %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Row 3: Upcoming Assignments, Upcoming Examinations & Recent Activity -->
+<div class="row g-4 mb-4">
+  <div class="col-12 col-lg-4">
+    <div class="saas-card h-100">
+      <div class="saas-card-header">
+        <div>
+          <h2 class="h6 fw-semibold mb-0">Upcoming Assignments</h2>
+          <p class="text-muted small mb-0">Next pending deadlines</p>
+        </div>
+        <a href="{% url 'tasks:list' %}" class="small fw-semibold">All Tasks</a>
+      </div>
+      <div class="saas-card-body">
+        {% if upcoming_assignments %}
+          <div class="list-group list-group-flush">
+            {% for task in upcoming_assignments %}
+              <div class="list-group-item px-0 py-3 d-flex align-items-start justify-content-between gap-2">
+                <div class="d-flex align-items-start gap-2 min-w-0">
+                  <form method="post" action="{% url 'tasks:toggle' task.pk %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{% url 'dashboard:index' %}">
+                    <button type="submit" class="btn btn-sm btn-ghost px-2 py-1" title="Mark complete">
+                      <i class="bi bi-check2"></i>
+                    </button>
+                  </form>
+                  <div class="min-w-0">
+                    <div class="fw-semibold small text-dark text-truncate">{{ task.title }}</div>
+                    <div class="text-muted" style="font-size: 0.75rem;">
+                      {{ task.subject.name|default:"General" }} &middot; {{ task.due_date|date:"M d, H:i" }}
+                      {% if task.is_overdue %}
+                        <span class="text-danger fw-semibold">(Overdue)</span>
+                      {% endif %}
+                    </div>
+                  </div>
+                </div>
+                <span class="badge badge-soft-{{ task.priority_tone }} flex-shrink-0">{{ task.get_priority_display }}</span>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          {% url 'tasks:create' as create_task_url %}
+          {% include "components/_empty_state.html" with icon="bi-check2-circle" title="All Assignments Complete" description="No pending tasks on your queue." cta_url=create_task_url cta_label="Create Task" %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-4">
+    <div class="saas-card h-100">
+      <div class="saas-card-header">
+        <div>
+          <h2 class="h6 fw-semibold mb-0">Upcoming Examinations</h2>
+          <p class="text-muted small mb-0">Quizzes, midterms, and finals</p>
+        </div>
+        <a href="{% url 'exams:list' %}" class="small fw-semibold">Calendar</a>
+      </div>
+      <div class="saas-card-body">
+        {% if upcoming_exams %}
+          <div class="d-flex flex-column gap-3">
+            {% for item in upcoming_exams %}
+              <div class="p-3 rounded-3 border bg-light">
+                <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+                  <span class="fw-semibold small text-dark">{{ item.exam.title }}</span>
+                  <span class="badge badge-soft-{{ item.tone }}">{{ item.countdown }}</span>
+                </div>
+                <div class="text-muted mb-1" style="font-size: 0.76rem;">
+                  <i class="bi bi-calendar-event me-1"></i>{{ item.exam.exam_date|date:"M d, Y · h:i A" }} &middot; {{ item.exam.subject.name }}
+                </div>
+                {% if item.exam.syllabus_scope %}
+                  <div class="text-secondary" style="font-size: 0.78rem;">{{ item.exam.syllabus_scope|truncatechars:80 }}</div>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          {% url 'exams:create' as create_exam_url %}
+          {% include "components/_empty_state.html" with icon="bi-calendar-check" title="No Upcoming Exams" description="Schedule upcoming tests to receive reminders." cta_url=create_exam_url cta_label="Schedule Exam" %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-4">
+    <div class="saas-card h-100">
+      <div class="saas-card-header">
+        <div>
+          <h2 class="h6 fw-semibold mb-0">Recent Study Activity</h2>
+          <p class="text-muted small mb-0">Latest logged focus sessions</p>
+        </div>
+        <a href="{% url 'timer:sessions' %}" class="small fw-semibold">History</a>
+      </div>
+      <div class="saas-card-body">
+        {% if recent_sessions %}
+          <div class="list-group list-group-flush">
+            {% for sess in recent_sessions %}
+              <div class="list-group-item px-0 py-3 d-flex align-items-center justify-content-between gap-2">
+                <div class="min-w-0">
+                  <div class="fw-semibold small text-dark text-truncate">{{ sess.subject.name }}</div>
+                  <div class="text-muted" style="font-size: 0.75rem;">
+                    {{ sess.started_at|timesince }} ago &middot; {{ sess.get_mode_display }}
+                  </div>
+                </div>
+                <span class="badge badge-soft-primary flex-shrink-0">{{ sess.duration_minutes|format_minutes }}</span>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          {% url 'timer:workspace' as timer_url %}
+          {% include "components/_empty_state.html" with icon="bi-stopwatch" title="No Recent Sessions" description="Start a focus timer or log manual study hours." cta_url=timer_url cta_label="Open Timer" %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if recommendations %}
+  {% url 'timer:workspace' as timer_fallback_url %}
+  <div class="saas-card">
+    <div class="saas-card-header">
+      <div>
+        <h2 class="h6 fw-semibold mb-0"><i class="bi bi-stars text-primary me-1"></i>Recommended Next Actions</h2>
+        <p class="text-muted small mb-0">Rule-driven priorities from your exams, marks, daily goals, and assignments</p>
+      </div>
+      <a href="{% url 'recommendations:list' %}" class="small fw-semibold">Manage All</a>
+    </div>
+    <div class="saas-card-body">
+      <div class="row g-3">
+        {% for rec in recommendations %}
+          <div class="col-12 col-md-4">
+            <div class="p-3 rounded-3 border h-100 d-flex flex-column justify-content-between bg-light">
+              <div>
+                <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                  <span class="badge badge-soft-{{ rec.tone }}">{{ rec.get_priority_level_display }}</span>
+                  <span class="text-muted" style="font-size: 0.72rem;">{{ rec.recommended_minutes }}m</span>
+                </div>
+                <h3 class="h6 fw-semibold mb-1">{{ rec.title }}</h3>
+                {% if rec.explanation %}
+                  <p class="text-dark small mb-1"><strong>Why:</strong> {{ rec.explanation }}</p>
+                {% endif %}
+                <p class="text-muted small mb-3">{{ rec.action_summary }}</p>
+              </div>
+              <div class="d-flex align-items-center justify-content-between gap-2 pt-2 border-top">
+                <a href="{{ rec.action_url|default:timer_fallback_url }}" class="small fw-semibold">Open &rarr;</a>
+                <div class="d-flex gap-1">
+                  <form method="post" action="{% url 'recommendations:complete' rec.pk %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{% url 'dashboard:index' %}">
+                    <button type="submit" class="btn btn-ghost btn-sm py-0 px-2 text-success" title="Mark completed"><i class="bi bi-check-lg"></i></button>
+                  </form>
+                  <form method="post" action="{% url 'recommendations:dismiss' rec.pk %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{% url 'dashboard:index' %}">
+                    <button type="submit" class="btn btn-ghost btn-sm py-0 px-2 text-muted" title="Dismiss"><i class="bi bi-x-lg"></i></button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+{% endif %}
+
+{{ weekly_series|json_script:"weeklySeriesData" }}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/dashboard-charts.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Add Study Resource — StudyFlow{% endblock %}
+
+{% block breadcrumbs %}
+<nav class="saas-breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'dashboard:index' %}">Dashboard</a>
+  <span class="saas-breadcrumb-sep"><i class="bi bi-chevron-right"></i></span>
+  <a href="{% url 'resources:files' %}">Files &amp; Links</a>
+  <span class="saas-breadcrumb-sep"><i class="bi bi-chevron-right"></i></span>
+  <span class="saas-breadcrumb-current">Add Resource</span>
+</nav>
+{% endblock %}
+
+{% block page_header %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <div>
+    <h1 class="h4 fw-bold mb-1">Add Study Resource</h1>
+    <p class="text-muted small mb-0">Attach a study document (PDF, DOCX, PPTX, image) or save an external reference URL.</p>
+  </div>
+  <a href="{% url 'resources:files' %}" class="btn btn-ghost btn-sm"><i class="bi bi-arrow-left me-1"></i>Back</a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col-lg-7">
+    <div class="saas-card saas-card-body">
+      <form method="post" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+        {% include "components/_form_field.html" with field=form.title %}
+        <div class="row">
+          <div class="col-sm-6">{% include "components/_form_field.html" with field=form.subject %}</div>
+          <div class="col-sm-6">{% include "components/_form_field.html" with field=form.resource_type %}</div>
+        </div>
+        {% include "components/_form_field.html" with field=form.file %}
+        {% include "components/_form_field.html" with field=form.external_url %}
+        {% include "components/_form_field.html" with field=form.description %}
+        <div class="d-flex justify-content-end gap-2 border-top pt-3 mt-2">
+          <a href="{% url 'resources:files' %}" class="btn btn-ghost">Cancel</a>
+          <button type="submit" class="btn btn-brand" data-loading-text="Uploading...">Save Resource</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

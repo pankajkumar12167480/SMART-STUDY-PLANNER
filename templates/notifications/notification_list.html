@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Notifications — StudyFlow{% endblock %}
+
+{% block breadcrumbs %}
+<nav class="saas-breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'dashboard:index' %}">Dashboard</a>
+  <span class="saas-breadcrumb-sep"><i class="bi bi-chevron-right"></i></span>
+  <span class="saas-breadcrumb-current">Notifications</span>
+</nav>
+{% endblock %}
+
+{% block page_header %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+  <div>
+    <h1 class="h4 fw-bold mb-1">Notifications &amp; Reminders</h1>
+    <p class="text-muted small mb-0">{{ unread_count }} unread reminder(s) from upcoming deadlines and exams.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="?filter={% if filter_mode == 'unread' %}all{% else %}unread{% endif %}" class="btn btn-ghost btn-sm">
+      {% if filter_mode == "unread" %}Show All{% else %}Unread Only{% endif %}
+    </a>
+    {% if unread_count %}
+      <form method="post" action="{% url 'notifications:mark_all_read' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-brand btn-sm"><i class="bi bi-check2-all me-1"></i>Mark All Read</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+{% if notifications %}
+  <div class="saas-card overflow-hidden">
+    <div class="list-group list-group-flush">
+      {% for item in notifications %}
+        <div class="list-group-item px-4 py-3 d-flex flex-wrap align-items-center justify-content-between gap-3 {% if not item.is_read %}bg-light{% endif %}">
+          <div class="d-flex align-items-start gap-3">
+            <span class="badge badge-soft-{{ item.tone }} p-2 rounded-circle">
+              <i class="bi {{ item.icon_class }}"></i>
+            </span>
+            <div>
+              <div class="d-flex align-items-center gap-2">
+                <span class="fw-semibold small text-dark">{{ item.title }}</span>
+                {% if not item.is_read %}
+                  <span class="badge badge-soft-primary">New</span>
+                {% endif %}
+              </div>
+              <div class="text-muted small">{{ item.message }}</div>
+              <div class="text-muted" style="font-size: 0.74rem;">{{ item.created_at|timesince }} ago</div>
+            </div>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            {% if item.target_url %}
+              <a href="{{ item.target_url }}" class="btn btn-ghost btn-sm">Open</a>
+            {% endif %}
+            {% if not item.is_read %}
+              <form method="post" action="{% url 'notifications:mark_read' item.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-ghost btn-sm text-success" title="Mark as read"><i class="bi bi-check-lg"></i></button>
+              </form>
+            {% endif %}
+            <form method="post" action="{% url 'notifications:delete' item.pk %}">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-ghost btn-sm text-danger" title="Dismiss"><i class="bi bi-x-lg"></i></button>
+            </form>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% include "components/_pagination.html" %}
+{% else %}
+  {% include "components/_empty_state.html" with icon="bi-bell-slash" title="All Caught Up" description="No reminders right now. Deadlines within 48 hours and exams within 7 days appear here automatically." %}
+{% endif %}
+{% endblock %}

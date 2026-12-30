@@ -1,0 +1,98 @@
+{% load core_tags %}
+<div class="sidebar-section-title">Overview</div>
+<a href="{% url 'dashboard:index' %}" class="sidebar-link {% is_nav_active 'dashboard' %}" title="Dashboard">
+  <span class="sidebar-link-main">
+    <i class="bi bi-grid-1x2-fill"></i>
+    <span class="sidebar-label">Dashboard</span>
+  </span>
+</a>
+<a href="{% url 'recommendations:list' %}" class="sidebar-link {% is_nav_active 'recommendations' %}" title="Smart Study Plan">
+  <span class="sidebar-link-main">
+    <i class="bi bi-stars"></i>
+    <span class="sidebar-label">Smart Advice</span>
+  </span>
+</a>
+
+<div class="sidebar-section-title">Academics &amp; Planning</div>
+<a href="{% url 'academics:list' %}" class="sidebar-link {% is_nav_active 'academics' %}" title="Subjects">
+  <span class="sidebar-link-main">
+    <i class="bi bi-journal-bookmark"></i>
+    <span class="sidebar-label">Subjects</span>
+  </span>
+</a>
+<a href="{% url 'planner:daily' %}" class="sidebar-link {% if request.resolver_match.namespace == 'planner' and request.resolver_match.url_name != 'goals' and request.resolver_match.url_name != 'goal_create' and request.resolver_match.url_name != 'goal_edit' %}active{% endif %}" title="Study Planner">
+  <span class="sidebar-link-main">
+    <i class="bi bi-calendar3-week"></i>
+    <span class="sidebar-label">Study Planner</span>
+  </span>
+</a>
+<a href="{% url 'planner:goals' %}" class="sidebar-link {% if request.resolver_match.namespace == 'planner' %}{% if request.resolver_match.url_name == 'goals' or request.resolver_match.url_name == 'goal_create' or request.resolver_match.url_name == 'goal_edit' %}active{% endif %}{% endif %}" title="Study Goals">
+  <span class="sidebar-link-main">
+    <i class="bi bi-bullseye"></i>
+    <span class="sidebar-label">Study Goals</span>
+  </span>
+</a>
+<a href="{% url 'tasks:list' %}" class="sidebar-link {% is_nav_active 'tasks' %}" title="Tasks">
+  <span class="sidebar-link-main">
+    <i class="bi bi-check2-square"></i>
+    <span class="sidebar-label">Tasks</span>
+  </span>
+  {% if pending_tasks_count %}
+    <span class="sidebar-badge">{{ pending_tasks_count }}</span>
+  {% endif %}
+</a>
+<a href="{% url 'timer:workspace' %}" class="sidebar-link {% is_nav_active 'timer' %}" title="Study Timer">
+  <span class="sidebar-link-main">
+    <i class="bi bi-stopwatch"></i>
+    <span class="sidebar-label">Study Timer</span>
+  </span>
+</a>
+
+<div class="sidebar-section-title">Performance &amp; Notes</div>
+<a href="{% url 'exams:list' %}" class="sidebar-link {% is_nav_active 'exams' %}" title="Exams">
+  <span class="sidebar-link-main">
+    <i class="bi bi-mortarboard"></i>
+    <span class="sidebar-label">Exams</span>
+  </span>
+</a>
+<a href="{% url 'analytics:dashboard' %}" class="sidebar-link {% is_nav_active 'analytics' %}" title="Analytics">
+  <span class="sidebar-link-main">
+    <i class="bi bi-bar-chart-line"></i>
+    <span class="sidebar-label">Analytics</span>
+  </span>
+</a>
+<a href="{% url 'resources:notes' %}" class="sidebar-link {% is_nav_active 'resources' %}" title="Notes & Resources">
+  <span class="sidebar-link-main">
+    <i class="bi bi-file-earmark-text"></i>
+    <span class="sidebar-label">Notes &amp; Files</span>
+  </span>
+</a>
+<a href="{% url 'achievements:list' %}" class="sidebar-link {% is_nav_active 'achievements' %}" title="Achievements">
+  <span class="sidebar-link-main">
+    <i class="bi bi-trophy"></i>
+    <span class="sidebar-label">Streaks &amp; Badges</span>
+  </span>
+</a>
+
+<div class="sidebar-section-title">Account</div>
+<a href="{% url 'notifications:list' %}" class="sidebar-link {% is_nav_active 'notifications' %}" title="Notifications">
+  <span class="sidebar-link-main">
+    <i class="bi bi-bell"></i>
+    <span class="sidebar-label">Notifications</span>
+  </span>
+  {% if unread_notifications_count %}
+    <span class="sidebar-badge">{{ unread_notifications_count }}</span>
+  {% endif %}
+</a>
+<a href="{% url 'accounts:profile' %}" class="sidebar-link {% if request.resolver_match.url_name == 'profile' %}active{% endif %}" title="Profile">
+  <span class="sidebar-link-main">
+    <i class="bi bi-person-badge"></i>
+    <span class="sidebar-label">Profile</span>
+  </span>
+</a>
+<a href="{% url 'accounts:profile_edit' %}" class="sidebar-link {% if request.resolver_match.url_name == 'profile_edit' or request.resolver_match.url_name == 'password_change' %}active{% endif %}" title="Settings">
+  <span class="sidebar-link-main">
+    <i class="bi bi-gear"></i>
+    <span class="sidebar-label">Settings</span>
+  </span>
+</a>

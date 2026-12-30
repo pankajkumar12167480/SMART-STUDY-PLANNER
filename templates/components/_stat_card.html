@@ -1,0 +1,14 @@
+<div class="saas-card saas-card-hover stat-card h-100">
+  <div class="d-flex align-items-start justify-content-between gap-3">
+    <div class="min-w-0">
+      <div class="stat-label mb-1">{{ label }}</div>
+      <div class="stat-value">{{ value }}</div>
+      {% if subtitle %}
+        <div class="text-muted small mt-1 text-truncate">{{ subtitle }}</div>
+      {% endif %}
+    </div>
+    <span class="stat-icon stat-icon-{{ tone|default:'primary' }}">
+      <i class="bi {{ icon|default:'bi-bar-chart' }}"></i>
+    </span>
+  </div>
+</div>

@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% load core_tags %}
+
+{% block title %}Study Session History — StudyFlow{% endblock %}
+
+{% block breadcrumbs %}
+<nav class="saas-breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'dashboard:index' %}">Dashboard</a>
+  <span class="saas-breadcrumb-sep"><i class="bi bi-chevron-right"></i></span>
+  <a href="{% url 'timer:workspace' %}">Study Timer</a>
+  <span class="saas-breadcrumb-sep"><i class="bi bi-chevron-right"></i></span>
+  <span class="saas-breadcrumb-current">Session History</span>
+</nav>
+{% endblock %}
+
+{% block page_header %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+  <div>
+    <h1 class="h4 fw-bold mb-1">Study Session History</h1>
+    <p class="text-muted small mb-0">
+      Today: <strong>{{ daily_minutes|format_minutes }}</strong> &middot;
+      This Week: <strong>{{ weekly_minutes|format_minutes }}</strong> &middot;
+      All Time: <strong>{{ total_minutes|format_minutes }}</strong> ({{ total_sessions }} sessions)
+    </p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'timer:workspace' %}" class="btn btn-ghost btn-sm"><i class="bi bi-stopwatch me-1"></i>Study Timer</a>
+    <a href="{% url 'timer:manual_create' %}" class="btn btn-brand btn-sm"><i class="bi bi-plus-lg me-1"></i>Log Manual Session</a>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="saas-card saas-card-body mb-4">
+  <form method="get" class="row g-2 align-items-center">
+    <div class="col-md-5">
+      <select name="subject" class="form-select">
+        <option value="">All Subjects</option>
+        {% for subj in subjects %}
+          <option value="{{ subj.pk }}" {% if selected_subject == subj.pk|stringformat:"s" %}selected{% endif %}>{{ subj.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-4">
+      <select name="mode" class="form-select">
+        <option value="">All Modes</option>
+        <option value="pomodoro" {% if selected_mode == "pomodoro" %}selected{% endif %}>Pomodoro Timer</option>
+        <option value="manual" {% if selected_mode == "manual" %}selected{% endif %}>Manual Log</option>
+      </select>
+    </div>
+    <div class="col-md-3 d-flex gap-2">
+      <button type="submit" class="btn btn-brand btn-sm flex-grow-1">Filter</button>
+      <a href="{% url 'timer:sessions' %}" class="btn btn-ghost btn-sm">Reset</a>
+    </div>
+  </form>
+</div>
+
+{% if sessions %}
+  <div class="saas-card overflow-hidden">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr class="small text-muted">
+            <th>Subject</th>
+            <th>Mode</th>
+            <th>Duration</th>
+            <th>Started At</th>
+            <th>Notes</th>
+            <th class="text-end">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for session in sessions %}
+            <tr>
+              <td class="fw-semibold small text-dark">{{ session.subject.name }}</td>
+              <td><span class="badge badge-soft-info">{{ session.get_mode_display }}</span></td>
+              <td class="small fw-semibold text-dark">{{ session.duration_minutes|format_minutes }}</td>
+              <td class="small text-muted">{{ session.started_at|date:"M d, Y · H:i" }}</td>
+              <td class="small text-muted">{{ session.notes|default:"—"|truncatechars:50 }}</td>
+              <td class="text-end">
+                <div class="row-actions d-inline-flex">
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-sm py-1 px-2 text-danger"
+                    data-confirm-title="Delete Session"
+                    data-confirm-message="Delete this {{ session.duration_minutes }}m study session?"
+                    data-confirm-action="{% url 'timer:session_delete' session.pk %}"
+                  ><i class="bi bi-trash"></i></button>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% include "components/_pagination.html" %}
+{% else %}
+  {% url 'timer:workspace' as timer_url %}
+  {% include "components/_empty_state.html" with icon="bi-clock-history" title="No Study Sessions Logged" description="Start the Pomodoro timer or add a manual study session to track your hours." cta_url=timer_url cta_label="Open Focus Timer" %}
+{% endif %}
+{% endblock %}

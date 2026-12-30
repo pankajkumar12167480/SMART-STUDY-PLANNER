@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Study Files &amp; Links — StudyFlow{% endblock %}
+
+{% block breadcrumbs %}
+<nav class="saas-breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'dashboard:index' %}">Dashboard</a>
+  <span class="saas-breadcrumb-sep"><i class="bi bi-chevron-right"></i></span>
+  <a href="{% url 'resources:notes' %}">Notes &amp; Files</a>
+  <span class="saas-breadcrumb-sep"><i class="bi bi-chevron-right"></i></span>
+  <span class="saas-breadcrumb-current">Files &amp; Links</span>
+</nav>
+{% endblock %}
+
+{% block page_header %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+  <div>
+    <h1 class="h4 fw-bold mb-1">Files &amp; Reference Links</h1>
+    <p class="text-muted small mb-0">Store lecture PDFs, slides, and curated external links by subject.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'resources:notes' %}" class="btn btn-ghost btn-sm"><i class="bi bi-journal-text me-1"></i>Study Notes</a>
+    <a href="{% url 'resources:file_create' %}" class="btn btn-brand btn-sm"><i class="bi bi-plus-lg me-1"></i>Add Resource</a>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+{% if resources %}
+  <div class="saas-card overflow-hidden">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr class="small text-muted">
+            <th>Title</th>
+            <th>Subject</th>
+            <th>Type</th>
+            <th>Access</th>
+            <th class="text-end">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for res in resources %}
+            <tr>
+              <td>
+                <div class="fw-semibold small text-dark">{{ res.title }}</div>
+                {% if res.description %}<div class="text-muted" style="font-size: 0.75rem;">{{ res.description|truncatechars:60 }}</div>{% endif %}
+              </td>
+              <td class="small text-secondary">{{ res.subject.name }}</td>
+              <td><span class="badge badge-soft-info">{{ res.get_resource_type_display }}</span></td>
+              <td class="small">
+                {% if res.resource_type == "file" and res.file %}
+                  <a href="{{ res.file.url }}" target="_blank" rel="noopener" class="fw-medium"><i class="bi bi-download me-1"></i>Open File</a>
+                {% elif res.external_url %}
+                  <a href="{{ res.external_url }}" target="_blank" rel="noopener" class="fw-medium"><i class="bi bi-box-arrow-up-right me-1"></i>Visit Link</a>
+                {% endif %}
+              </td>
+              <td class="text-end">
+                <div class="row-actions d-inline-flex">
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-sm py-1 px-2 text-danger"
+                    data-confirm-title="Delete Resource"
+                    data-confirm-message="Delete '{{ res.title }}'?"
+                    data-confirm-action="{% url 'resources:file_delete' res.pk %}"
+                  ><i class="bi bi-trash"></i></button>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% include "components/_pagination.html" %}
+{% else %}
+  {% url 'resources:file_create' as create_file_url %}
+  {% include "components/_empty_state.html" with icon="bi-folder2-open" title="No Resources Added" description="Upload lecture PDFs or save reference links organized by subject." cta_url=create_file_url cta_label="Add Resource" %}
+{% endif %}
+{% endblock %}

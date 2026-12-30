@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Study Notes — StudyFlow{% endblock %}
+
+{% block breadcrumbs %}
+<nav class="saas-breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'dashboard:index' %}">Dashboard</a>
+  <span class="saas-breadcrumb-sep"><i class="bi bi-chevron-right"></i></span>
+  <span class="saas-breadcrumb-current">Study Notes</span>
+</nav>
+{% endblock %}
+
+{% block page_header %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+  <div>
+    <h1 class="h4 fw-bold mb-1">Study Notes &amp; Resources</h1>
+    <p class="text-muted small mb-0">Organize lecture summaries, formulas, and reference materials.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'resources:files' %}" class="btn btn-ghost btn-sm"><i class="bi bi-folder2-open me-1"></i>Files &amp; Links</a>
+    <a href="{% url 'resources:note_create' %}" class="btn btn-brand btn-sm"><i class="bi bi-plus-lg me-1"></i>New Note</a>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="saas-card saas-card-body mb-4">
+  <form method="get" class="row g-2 align-items-center">
+    <div class="col-md-5">
+      <input type="search" name="q" value="{{ search_query }}" class="form-control" placeholder="Search notes by title, content, or tag...">
+    </div>
+    <div class="col-md-4">
+      <select name="subject" class="form-select">
+        <option value="">All Subjects</option>
+        {% for subj in subjects %}
+          <option value="{{ subj.pk }}" {% if selected_subject == subj.pk|stringformat:"s" %}selected{% endif %}>{{ subj.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3 d-flex gap-2">
+      <button type="submit" class="btn btn-brand btn-sm flex-grow-1">Search</button>
+      <a href="{% url 'resources:notes' %}" class="btn btn-ghost btn-sm">Reset</a>
+    </div>
+  </form>
+</div>
+
+{% if notes %}
+  <div class="row g-4">
+    {% for note in notes %}
+      <div class="col-12 col-md-6 col-xl-4">
+        <div class="saas-card saas-card-hover h-100 d-flex flex-column overflow-hidden">
+          <div class="saas-card-body flex-grow-1">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+              <span class="badge badge-soft-primary">{{ note.subject.name|default:"General" }}</span>
+              <form method="post" action="{% url 'resources:note_pin' note.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm p-0 border-0 {% if note.is_pinned %}text-warning{% else %}text-muted{% endif %}" title="Pin note">
+                  <i class="bi {% if note.is_pinned %}bi-pin-angle-fill{% else %}bi-pin-angle{% endif %}"></i>
+                </button>
+              </form>
+            </div>
+            <h2 class="h6 fw-bold mb-2">
+              <a href="{% url 'resources:note_detail' note.pk %}" class="text-dark">{{ note.title }}</a>
+            </h2>
+            <p class="text-muted small mb-3">{{ note.content|truncatechars:140 }}</p>
+            {% if note.tag_list %}
+              <div class="d-flex flex-wrap gap-1">
+                {% for tag in note.tag_list %}
+                  <span class="badge badge-soft-neutral">#{{ tag }}</span>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+          <div class="px-3 py-2 border-top d-flex justify-content-between align-items-center bg-light">
+            <span class="text-muted" style="font-size: 0.74rem;">Updated {{ note.updated_at|date:"M d" }}</span>
+            <div class="d-flex gap-1">
+              <a href="{% url 'resources:note_edit' note.pk %}" class="btn btn-ghost btn-sm py-1 px-2"><i class="bi bi-pencil"></i></a>
+              <button
+                type="button"
+                class="btn btn-ghost btn-sm py-1 px-2 text-danger"
+                data-confirm-title="Delete Note"
+                data-confirm-message="Delete '{{ note.title }}'?"
+                data-confirm-action="{% url 'resources:note_delete' note.pk %}"
+              ><i class="bi bi-trash"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+  {% include "components/_pagination.html" %}
+{% else %}
+  {% url 'resources:note_create' as create_note_url %}
+  {% include "components/_empty_state.html" with icon="bi-journal-text" title="No Study Notes Yet" description="Create searchable study notes and pin key exam summaries." cta_url=create_note_url cta_label="Write First Note" %}
+{% endif %}
+{% endblock %}

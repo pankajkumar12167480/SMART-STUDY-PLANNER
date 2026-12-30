@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}{% if object %}Edit Exam{% else %}Schedule Exam{% endif %} — StudyFlow{% endblock %}
+
+{% block breadcrumbs %}
+<nav class="saas-breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'dashboard:index' %}">Dashboard</a>
+  <span class="saas-breadcrumb-sep"><i class="bi bi-chevron-right"></i></span>
+  <a href="{% url 'exams:list' %}">Exams</a>
+  <span class="saas-breadcrumb-sep"><i class="bi bi-chevron-right"></i></span>
+  <span class="saas-breadcrumb-current">{% if object %}Edit{% else %}Schedule{% endif %}</span>
+</nav>
+{% endblock %}
+
+{% block page_header %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <div>
+    <h1 class="h4 fw-bold mb-1">{% if object %}Edit Exam{% else %}Schedule Exam{% endif %}</h1>
+    <p class="text-muted small mb-0">Track examination dates, venues, and syllabus coverage.</p>
+  </div>
+  <a href="{% url 'exams:list' %}" class="btn btn-ghost btn-sm"><i class="bi bi-arrow-left me-1"></i>Back</a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col-lg-8">
+    <div class="saas-card saas-card-body">
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% include "components/_form_field.html" with field=form.title %}
+        <div class="row">
+          <div class="col-sm-6">{% include "components/_form_field.html" with field=form.subject %}</div>
+          <div class="col-sm-6">{% include "components/_form_field.html" with field=form.exam_type %}</div>
+        </div>
+        <div class="row">
+          <div class="col-sm-6">{% include "components/_form_field.html" with field=form.exam_date %}</div>
+          <div class="col-sm-6">{% include "components/_form_field.html" with field=form.venue %}</div>
+        </div>
+        {% include "components/_form_field.html" with field=form.syllabus_scope %}
+        {% if object %}{% include "components/_form_field.html" with field=form.is_completed %}{% endif %}
+        <div class="d-flex justify-content-end gap-2 border-top pt-3 mt-2">
+          <a href="{% url 'exams:list' %}" class="btn btn-ghost">Cancel</a>
+          <button type="submit" class="btn btn-brand" data-loading-text="Saving...">Save Exam</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

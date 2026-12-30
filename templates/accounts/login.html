@@ -1,0 +1,31 @@
+{% extends "base_auth.html" %}
+{% block title %}Sign In — StudyFlow{% endblock %}
+
+{% block content %}
+<h1 class="h5 fw-bold text-center mb-1">Welcome back</h1>
+<p class="text-muted small text-center mb-4">Sign in with your username or university email.</p>
+
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}
+    <div class="alert alert-danger small border-0 mb-3">
+      {% for error in form.non_field_errors %}
+        <div>{{ error }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  {% include "components/_form_field.html" with field=form.username %}
+  {% include "components/_form_field.html" with field=form.password %}
+  {% include "components/_form_field.html" with field=form.remember_me %}
+
+  <button type="submit" class="btn btn-brand w-100 mt-2" data-loading-text="Signing in...">
+    Sign In
+  </button>
+</form>
+
+<p class="text-center text-muted small mt-4 mb-0">
+  New to StudyFlow?
+  <a href="{% url 'accounts:register' %}" class="fw-semibold">Create a student account</a>
+</p>
+{% endblock %}

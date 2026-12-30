@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% load core_tags %}
+
+{% block title %}{{ subject.name }} — StudyFlow{% endblock %}
+
+{% block breadcrumbs %}
+<nav class="saas-breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'dashboard:index' %}">Dashboard</a>
+  <span class="saas-breadcrumb-sep"><i class="bi bi-chevron-right"></i></span>
+  <a href="{% url 'academics:list' %}">Subjects</a>
+  <span class="saas-breadcrumb-sep"><i class="bi bi-chevron-right"></i></span>
+  <span class="saas-breadcrumb-current">{{ subject.name }}</span>
+</nav>
+{% endblock %}
+
+{% block page_header %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+  <div class="d-flex align-items-center gap-3">
+    <span class="stat-icon" style="background-color: {{ subject.color_hex }}22; color: {{ subject.color_hex }};">
+      <i class="bi bi-journal-bookmark-fill"></i>
+    </span>
+    <div>
+      <h1 class="h4 fw-bold mb-1">{{ subject.name }} {% if subject.code %}<span class="badge badge-soft-neutral fs-6 ms-1">{{ subject.code }}</span>{% endif %}</h1>
+      <p class="text-muted small mb-0">
+        {{ subject.instructor|default:"No instructor listed" }} &middot; {{ subject.credits }} Credits &middot; {{ total_logged_minutes|format_minutes }} studied
+      </p>
+    </div>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'academics:list' %}" class="btn btn-ghost btn-sm"><i class="bi bi-arrow-left me-1"></i>All Subjects</a>
+    <a href="{% url 'academics:edit' subject.pk %}" class="btn btn-brand btn-sm"><i class="bi bi-pencil me-1"></i>Edit Subject</a>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="saas-card">
+      <div class="saas-card-header">
+        <div>
+          <h2 class="h6 fw-semibold mb-0">Syllabus Checklist</h2>
+          <p class="text-muted small mb-0">{{ subject.syllabus_progress_percent }}% completed</p>
+        </div>
+        <span class="badge badge-soft-primary">{{ subject.syllabus_progress_percent }}%</span>
+      </div>
+      <div class="saas-card-body">
+        <div class="progress progress-saas mb-4">
+          <div class="progress-bar" style="width: {{ subject.syllabus_progress_percent }}%; background: {{ subject.color_hex }};"></div>
+        </div>
+
+        <form method="post" action="{% url 'academics:topic_add' subject.pk %}" class="row g-2 mb-4">
+          {% csrf_token %}
+          <div class="col-sm-7">{{ topic_form.title }}</div>
+          <div class="col-sm-2">{{ topic_form.order }}</div>
+          <div class="col-sm-3">
+            <button type="submit" class="btn btn-brand w-100" data-loading-text="Adding...">Add Topic</button>
+          </div>
+        </form>
+
+        {% if topics %}
+          <div class="list-group list-group-flush">
+            {% for topic in topics %}
+              <div class="list-group-item px-0 py-2 d-flex align-items-center justify-content-between gap-2">
+                <form method="post" action="{% url 'academics:topic_toggle' topic.pk %}" class="d-flex align-items-center gap-2 flex-grow-1">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm {% if topic.is_completed %}btn-success{% else %}btn-ghost{% endif %} px-2 py-1">
+                    <i class="bi {% if topic.is_completed %}bi-check-lg{% else %}bi-circle{% endif %}"></i>
+                  </button>
+                  <span class="small fw-medium {% if topic.is_completed %}text-decoration-line-through text-muted{% else %}text-dark{% endif %}">
+                    {{ topic.order }}. {{ topic.title }}
+                  </span>
+                </form>
+                <form method="post" action="{% url 'academics:topic_delete' topic.pk %}">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-ghost btn-sm text-danger px-2 py-1" title="Remove topic"><i class="bi bi-x-lg"></i></button>
+                </form>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-muted small mb-0 text-center py-3">No syllabus topics added yet. Add your course units above.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="saas-card mb-4">
+      <div class="saas-card-header">
+        <h2 class="h6 fw-semibold mb-0">Recent Subject Tasks</h2>
+        <a href="{% url 'tasks:create' %}" class="small fw-semibold">Add Task</a>
+      </div>
+      <div class="saas-card-body">
+        {% for task in recent_tasks %}
+          <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+            <span class="small fw-medium text-dark">{{ task.title }}</span>
+            <span class="badge badge-soft-{{ task.status_tone }}">{{ task.get_status_display }}</span>
+          </div>
+        {% empty %}
+          <p class="text-muted small mb-0">No tasks linked to this subject yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="saas-card">
+      <div class="saas-card-header">
+        <h2 class="h6 fw-semibold mb-0">Scheduled Exams</h2>
+        <a href="{% url 'exams:create' %}" class="small fw-semibold">Schedule</a>
+      </div>
+      <div class="saas-card-body">
+        {% for exam in upcoming_exams %}
+          <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+            <div>
+              <div class="small fw-medium text-dark">{{ exam.title }}</div>
+              <div class="text-muted" style="font-size: 0.75rem;">{{ exam.exam_date|date:"M d, Y" }}</div>
+            </div>
+            <span class="badge badge-soft-info">{{ exam.get_exam_type_display }}</span>
+          </div>
+        {% empty %}
+          <p class="text-muted small mb-0">No exams scheduled for this subject.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

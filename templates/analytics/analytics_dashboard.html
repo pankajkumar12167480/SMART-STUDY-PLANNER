@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Performance Analytics — StudyFlow{% endblock %}
+
+{% block breadcrumbs %}
+<nav class="saas-breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'dashboard:index' %}">Dashboard</a>
+  <span class="saas-breadcrumb-sep"><i class="bi bi-chevron-right"></i></span>
+  <span class="saas-breadcrumb-current">Analytics</span>
+</nav>
+{% endblock %}
+
+{% block page_header %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+  <div>
+    <h1 class="h4 fw-bold mb-1">Performance Analytics</h1>
+    <p class="text-muted small mb-0">Live metrics calculated from your study sessions, tasks, goals, and examinations.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'planner:goals' %}" class="btn btn-ghost btn-sm"><i class="bi bi-bullseye me-1"></i>Study Goals</a>
+    <a href="{% url 'exams:list' %}" class="btn btn-brand btn-sm"><i class="bi bi-award me-1"></i>Record Exam Marks</a>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-12 col-sm-6 col-xl-3">
+    {% include "components/_stat_card.html" with label="Daily Study Hours" value=summary.daily_study_hours|stringformat:"s"|add:"h" subtitle=summary.daily_study_minutes|stringformat:"s"|add:" min logged today" icon="bi-sun" tone="primary" %}
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    {% include "components/_stat_card.html" with label="Weekly Study Hours" value=summary.weekly_study_hours|stringformat:"s"|add:"h" subtitle="WoW trend: "|add:summary.wow_delta_percent|stringformat:"s"|add:"%" icon="bi-calendar-week" tone="info" %}
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    {% include "components/_stat_card.html" with label="Monthly Study Hours" value=summary.monthly_study_hours|stringformat:"s"|add:"h" subtitle="Avg session: "|add:summary.avg_session_minutes|stringformat:"s"|add:"m" icon="bi-calendar-month" tone="success" %}
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    {% include "components/_stat_card.html" with label="30-Day Consistency" value=summary.consistency_rate|stringformat:"s"|add:"%" subtitle=summary.active_study_days_30d|stringformat:"s"|add:"/30 active days · "|add:summary.current_streak|stringformat:"s"|add:"d streak" icon="bi-fire" tone="warning" %}
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-12 col-sm-6 col-xl-3">
+    {% include "components/_stat_card.html" with label="Task Completion" value=summary.task_completion_rate|stringformat:"s"|add:"%" subtitle=summary.completed_tasks|stringformat:"s"|add:"/"|add:summary.total_tasks|stringformat:"s"|add:" tasks ("|add:summary.overdue_tasks|stringformat:"s"|add:" overdue)" icon="bi-check2-square" tone="success" %}
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    {% include "components/_stat_card.html" with label="Exam Performance" value=summary.avg_exam_score|stringformat:"s"|add:"%" subtitle="Pass rate: "|add:summary.exam_pass_rate|stringformat:"s"|add:"% ("|add:summary.exams_graded|stringformat:"s"|add:" graded)" icon="bi-mortarboard" tone="primary" %}
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    {% include "components/_stat_card.html" with label="Study Goal Rate" value=summary.goal_completion_rate|stringformat:"s"|add:"%" subtitle=summary.goals_achieved|stringformat:"s"|add:"/"|add:summary.goals_total|stringformat:"s"|add:" goals · Avg "|add:summary.avg_goal_progress|stringformat:"s"|add:"%" icon="bi-bullseye" tone="info" %}
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    {% include "components/_stat_card.html" with label="Planner Adherence" value=summary.schedule_adherence_rate|stringformat:"s"|add:"%" subtitle="Scheduled blocks completed" icon="bi-calendar-check" tone="warning" %}
+  </div>
+</div>
+
+<div
+  id="analyticsRoot"
+  data-hours-url="{% url 'analytics:api_study_hours' %}"
+  data-weekly-url="{% url 'analytics:api_weekly_hours' %}"
+  data-monthly-url="{% url 'analytics:api_monthly_hours' %}"
+  data-distribution-url="{% url 'analytics:api_subject_distribution' %}"
+  data-tasks-url="{% url 'analytics:api_task_completion' %}"
+  data-trends-url="{% url 'analytics:api_exam_trends' %}"
+  data-correlation-url="{% url 'analytics:api_study_vs_marks' %}"
+>
+  <div class="row g-4 mb-4">
+    <div class="col-lg-8">
+      <div class="saas-card h-100">
+        <div class="saas-card-header">
+          <div>
+            <h2 class="h6 fw-semibold mb-0">Daily Study Hours vs Planned Schedule</h2>
+            <p class="text-muted small mb-0">Actual logged sessions compared against scheduled study blocks</p>
+          </div>
+          <select id="analyticsDailyRange" class="form-select form-select-sm w-auto" aria-label="Select days">
+            <option value="7">7 Days</option>
+            <option value="14" selected>14 Days</option>
+            <option value="30">30 Days</option>
+          </select>
+        </div>
+        <div class="saas-card-body" style="height: 290px;">
+          <div id="hoursEmpty" class="text-center text-muted small py-5 d-none">Log study sessions or schedule blocks to populate this chart.</div>
+          <canvas id="analyticsHoursChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="saas-card h-100">
+        <div class="saas-card-header">
+          <h2 class="h6 fw-semibold mb-0">Subject-Wise Study Distribution</h2>
+        </div>
+        <div class="saas-card-body" style="height: 290px;">
+          <div id="distributionEmpty" class="text-center text-muted small py-5 d-none">No subject study hours logged yet.</div>
+          <canvas id="subjectDistributionChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4 mb-4">
+    <div class="col-lg-7">
+      <div class="saas-card h-100">
+        <div class="saas-card-header">
+          <div>
+            <h2 class="h6 fw-semibold mb-0">Weekly Productivity Trends (8 Weeks)</h2>
+            <p class="text-muted small mb-0">Weekly study hours paired with completed tasks</p>
+          </div>
+        </div>
+        <div class="saas-card-body" style="height: 280px;">
+          <div id="weeklyEmpty" class="text-center text-muted small py-5 d-none">Study sessions and completed tasks will appear here over weekly intervals.</div>
+          <canvas id="weeklyTrendChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="saas-card h-100">
+        <div class="saas-card-header">
+          <div>
+            <h2 class="h6 fw-semibold mb-0">Monthly Study Hours (6 Months)</h2>
+            <p class="text-muted small mb-0">Long-term monthly focus totals</p>
+          </div>
+        </div>
+        <div class="saas-card-body" style="height: 280px;">
+          <div id="monthlyEmpty" class="text-center text-muted small py-5 d-none">No monthly study logs recorded yet.</div>
+          <canvas id="monthlyHoursChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-4">
+      <div class="saas-card h-100">
+        <div class="saas-card-header">
+          <h2 class="h6 fw-semibold mb-0">Task Completion Breakdown</h2>
+        </div>
+        <div class="saas-card-body" style="height: 280px;">
+          <div id="tasksEmpty" class="text-center text-muted small py-5 d-none">Create tasks to track completion percentages.</div>
+          <canvas id="taskCompletionChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="saas-card h-100">
+        <div class="saas-card-header">
+          <h2 class="h6 fw-semibold mb-0">Examination Score Trend</h2>
+        </div>
+        <div class="saas-card-body" style="height: 280px;">
+          <div id="trendsEmpty" class="text-center text-muted small py-5 d-none">Record exam results to track your score progression.</div>
+          <canvas id="examTrendsChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="saas-card h-100">
+        <div class="saas-card-header">
+          <h2 class="h6 fw-semibold mb-0">Study Effort vs Exam Marks</h2>
+        </div>
+        <div class="saas-card-body" style="height: 280px;">
+          <div id="correlationEmpty" class="text-center text-muted small py-5 d-none">Add study sessions and exam results to compare effort vs marks.</div>
+          <canvas id="studyVsMarksChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/analytics-charts.js' %}?v=2"></script>
+{% endblock %}

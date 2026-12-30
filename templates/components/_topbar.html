@@ -1,0 +1,151 @@
+{% url 'notifications:list' as notif_fallback_url %}
+<header class="app-topbar">
+  <div class="d-flex align-items-center gap-3 flex-grow-1">
+    <button
+      class="btn btn-ghost btn-sm d-lg-none"
+      type="button"
+      data-bs-toggle="offcanvas"
+      data-bs-target="#mobileSidebar"
+      aria-controls="mobileSidebar"
+      aria-label="Open navigation menu"
+    >
+      <i class="bi bi-list fs-5"></i>
+    </button>
+
+    <form action="{% url 'tasks:list' %}" method="get" class="topbar-search d-none d-sm-block">
+      <i class="bi bi-search topbar-search-icon"></i>
+      <input
+        type="search"
+        name="q"
+        id="globalSearchInput"
+        class="form-control topbar-search-input"
+        placeholder="Search tasks & assignments..."
+        aria-label="Search workspace"
+      >
+      <span class="topbar-kbd">/</span>
+    </form>
+  </div>
+
+  <div class="d-flex align-items-center gap-2 gap-sm-3">
+    {% if active_study_timer %}
+      <a href="{% url 'timer:workspace' %}" class="badge badge-soft-{% if active_study_timer.status == 'running' %}success{% else %}warning{% endif %} px-2 py-2 text-decoration-none d-inline-flex align-items-center gap-1" title="Return to active study timer">
+        <i class="bi bi-stopwatch-fill"></i>
+        <span class="d-none d-md-inline">
+          Timer {{ active_study_timer.get_status_display }}
+          {% if active_study_timer.subject %}· {{ active_study_timer.subject.code|default:active_study_timer.subject.name }}{% endif %}
+        </span>
+      </a>
+    {% endif %}
+
+    <a href="{% url 'achievements:list' %}" class="badge badge-soft-warning px-2 py-2 text-decoration-none d-none d-md-inline-flex align-items-center gap-1" title="Active Study Streak">
+      <i class="bi bi-fire"></i>
+      <span>{{ current_streak_days }}d Streak</span>
+    </a>
+
+    <!-- Theme Toggle -->
+    <button
+      type="button"
+      class="topbar-icon-btn js-theme-toggle"
+      title="Switch Light / Dark Mode"
+      aria-label="Switch Light / Dark Mode"
+    >
+      <i class="bi bi-moon-stars-fill js-theme-icon"></i>
+    </button>
+
+    <!-- Notifications Dropdown -->
+    <div class="dropdown">
+      <button
+        class="topbar-icon-btn"
+        type="button"
+        data-bs-toggle="dropdown"
+        aria-expanded="false"
+        aria-label="Notifications"
+      >
+        <i class="bi bi-bell"></i>
+        {% if unread_notifications_count %}
+          <span class="notification-dot" aria-hidden="true"></span>
+        {% endif %}
+      </button>
+      <div class="dropdown-menu dropdown-menu-end p-0 notification-menu">
+        <div class="px-3 py-2 border-bottom d-flex align-items-center justify-content-between">
+          <span class="fw-semibold small text-dark">Notifications</span>
+          <span class="badge badge-soft-primary rounded-pill">{{ unread_notifications_count }} Unread</span>
+        </div>
+        <div class="list-group list-group-flush">
+          {% for item in recent_notifications %}
+            <a href="{{ item.target_url|default:notif_fallback_url }}" class="list-group-item list-group-item-action px-3 py-2">
+              <div class="d-flex align-items-start gap-2">
+                <span class="badge badge-soft-{{ item.tone }} p-2 rounded-circle">
+                  <i class="bi {{ item.icon_class }}"></i>
+                </span>
+                <div>
+                  <div class="small fw-semibold text-dark">{{ item.title }}</div>
+                  <div class="text-muted" style="font-size: 0.78rem;">{{ item.message|truncatechars:72 }}</div>
+                </div>
+              </div>
+            </a>
+          {% empty %}
+            <div class="px-3 py-3 text-center text-muted small">
+              You are all caught up! No unread reminders.
+            </div>
+          {% endfor %}
+        </div>
+        <div class="px-3 py-2 border-top text-center">
+          <a href="{% url 'notifications:list' %}" class="small fw-medium">Open Notification Center</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Profile Dropdown -->
+    <div class="dropdown">
+      <button
+        class="btn border-0 p-0 d-flex align-items-center gap-2 dropdown-toggle"
+        type="button"
+        data-bs-toggle="dropdown"
+        aria-expanded="false"
+      >
+        <div class="avatar-circle">
+          {% if student_profile and student_profile.avatar %}
+            <img src="{{ student_profile.avatar.url }}" alt="{{ request.user.full_name }}">
+          {% else %}
+            {{ request.user.initials }}
+          {% endif %}
+        </div>
+        <div class="d-none d-md-block text-start">
+          <div class="fw-semibold small text-dark lh-sm">{{ request.user.full_name }}</div>
+          <div class="text-muted" style="font-size: 0.72rem;">Semester {{ student_profile.semester|default:"1" }}</div>
+        </div>
+      </button>
+      <ul class="dropdown-menu dropdown-menu-end p-1">
+        <li class="px-3 py-2 border-bottom mb-1">
+          <div class="fw-semibold small text-dark">{{ request.user.full_name }}</div>
+          <div class="text-muted" style="font-size: 0.78rem;">{{ request.user.email }}</div>
+        </li>
+        <li>
+          <a class="dropdown-item py-2 small" href="{% url 'accounts:profile' %}">
+            <i class="bi bi-person me-2 text-muted"></i>My Profile
+          </a>
+        </li>
+        <li>
+          <a class="dropdown-item py-2 small" href="{% url 'accounts:profile_edit' %}">
+            <i class="bi bi-gear me-2 text-muted"></i>Settings &amp; Targets
+          </a>
+        </li>
+        <li>
+          <a class="dropdown-item py-2 small" href="{% url 'accounts:password_change' %}">
+            <i class="bi bi-shield-lock me-2 text-muted"></i>Change Password
+          </a>
+        </li>
+        <li><hr class="dropdown-divider my-1"></li>
+        <li>
+          <form method="post" action="{% url 'accounts:logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="dropdown-item py-2 small text-danger">
+              <i class="bi bi-box-arrow-right me-2"></i>Sign Out
+            </button>
+          </form>
+        </li>
+      </ul>
+    </div>
+  </div>
+</header>

@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% load core_tags %}
+
+{% block title %}My Profile — StudyFlow{% endblock %}
+
+{% block breadcrumbs %}
+<nav class="saas-breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'dashboard:index' %}">Dashboard</a>
+  <span class="saas-breadcrumb-sep"><i class="bi bi-chevron-right"></i></span>
+  <span class="saas-breadcrumb-current">Profile</span>
+</nav>
+{% endblock %}
+
+{% block page_header %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+  <div>
+    <h1 class="h4 fw-bold mb-1">Student Profile</h1>
+    <p class="text-muted small mb-0">Manage your academic identity, target GPA, and daily study commitment.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'accounts:password_change' %}" class="btn btn-ghost btn-sm">
+      <i class="bi bi-shield-lock me-1"></i>Security
+    </a>
+    <a href="{% url 'accounts:profile_edit' %}" class="btn btn-brand btn-sm">
+      <i class="bi bi-pencil-square me-1"></i>Edit Profile
+    </a>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="saas-card saas-card-hover saas-card-body text-center h-100">
+      <div class="avatar-circle avatar-circle-lg mx-auto mb-3">
+        {% if profile.avatar %}
+          <img src="{{ profile.avatar.url }}" alt="{{ request.user.full_name }}">
+        {% else %}
+          {{ request.user.initials }}
+        {% endif %}
+      </div>
+      <h2 class="h5 fw-bold mb-1">{{ request.user.full_name }}</h2>
+      <p class="text-muted small mb-2">@{{ request.user.username }}</p>
+      <span class="badge badge-soft-primary px-3 py-2 rounded-pill mb-3">
+        Semester {{ profile.semester }}
+      </span>
+
+      <div class="text-start border-top pt-3 mt-2">
+        <div class="d-flex justify-content-between align-items-center small mb-1">
+          <span class="text-muted fw-medium">Profile Completeness</span>
+          <span class="fw-semibold text-dark">{{ profile.completion_percentage }}%</span>
+        </div>
+        <div class="progress progress-saas mb-3">
+          <div class="progress-bar" role="progressbar" style="width: {{ profile.completion_percentage }}%;" aria-valuenow="{{ profile.completion_percentage }}" aria-valuemin="0" aria-valuemax="100"></div>
+        </div>
+        <div class="small text-muted">
+          <i class="bi bi-envelope me-2"></i>{{ request.user.email }}
+        </div>
+        <div class="small text-muted mt-2">
+          <i class="bi bi-calendar3 me-2"></i>Joined {{ request.user.date_joined|date:"M d, Y" }}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="saas-card h-100">
+      <div class="saas-card-header">
+        <h3 class="h6 fw-semibold mb-0">Academic Details &amp; Targets</h3>
+        <span class="badge badge-soft-info">{{ profile.timezone }}</span>
+      </div>
+      <div class="saas-card-body">
+        <div class="row g-3">
+          <div class="col-sm-6">
+            <div class="p-3 rounded-3 bg-light border">
+              <div class="small text-muted mb-1">Institution</div>
+              <div class="fw-semibold text-dark">
+                {{ profile.institution|default:"Not specified yet" }}
+              </div>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="p-3 rounded-3 bg-light border">
+              <div class="small text-muted mb-1">Degree / Program</div>
+              <div class="fw-semibold text-dark">
+                {{ profile.course_name|default:"Not specified yet" }}
+              </div>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="p-3 rounded-3 bg-light border">
+              <div class="small text-muted mb-1">Target GPA</div>
+              <div class="fw-semibold text-dark">
+                {% if profile.target_gpa is not None %}{{ profile.target_gpa }}{% else %}Not set{% endif %}
+              </div>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="p-3 rounded-3 bg-light border">
+              <div class="small text-muted mb-1">Daily Study Target</div>
+              <div class="fw-semibold text-dark">
+                {{ profile.daily_study_target_minutes|format_minutes }} ({{ profile.daily_study_target_minutes }} min)
+              </div>
+            </div>
+          </div>
+          <div class="col-12">
+            <div class="p-3 rounded-3 bg-light border">
+              <div class="small text-muted mb-1">Academic Focus / Bio</div>
+              <div class="text-secondary small mb-0">
+                {{ profile.bio|default:"No academic bio added yet. Update your profile to set your semester goals." }}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

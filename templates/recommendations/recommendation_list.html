@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Smart Recommendations — StudyFlow{% endblock %}
+
+{% block breadcrumbs %}
+<nav class="saas-breadcrumb" aria-label="Breadcrumb">
+  <a href="{% url 'dashboard:index' %}">Dashboard</a>
+  <span class="saas-breadcrumb-sep"><i class="bi bi-chevron-right"></i></span>
+  <span class="saas-breadcrumb-current">Smart Advice</span>
+</nav>
+{% endblock %}
+
+{% block page_header %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+  <div>
+    <h1 class="h4 fw-bold mb-1">Smart Study Recommendations</h1>
+    <p class="text-muted small mb-0">Rule-driven guidance personalized from your exams, study logs, assignments, and daily goals.</p>
+  </div>
+  <form method="post" action="{% url 'recommendations:refresh' %}">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-brand btn-sm" data-loading-text="Refreshing..."><i class="bi bi-arrow-clockwise me-1"></i>Refresh Analysis</button>
+  </form>
+</div>
+{% endblock %}
+
+{% block content %}
+{% url 'timer:workspace' as timer_fallback_url %}
+<div class="d-flex flex-wrap gap-2 mb-4">
+  <a href="?status=active" class="btn btn-sm {% if selected_status == 'active' %}btn-brand{% else %}btn-ghost{% endif %}">
+    Active ({{ active_count }})
+  </a>
+  <a href="?status=completed" class="btn btn-sm {% if selected_status == 'completed' %}btn-brand{% else %}btn-ghost{% endif %}">
+    Completed ({{ completed_count }})
+  </a>
+  <a href="?status=dismissed" class="btn btn-sm {% if selected_status == 'dismissed' %}btn-brand{% else %}btn-ghost{% endif %}">
+    Dismissed ({{ dismissed_count }})
+  </a>
+</div>
+
+{% if recommendations %}
+  <div class="row g-4">
+    {% for rec in recommendations %}
+      <div class="col-12 col-md-6">
+        <div class="saas-card saas-card-hover h-100 d-flex flex-column overflow-hidden">
+          <div class="saas-card-body flex-grow-1">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+              <div class="d-flex align-items-center gap-2">
+                <span class="badge badge-soft-{{ rec.tone }}">{{ rec.get_priority_level_display }} Priority</span>
+                <span class="badge badge-soft-neutral">{{ rec.get_reason_code_display }}</span>
+              </div>
+              <span class="text-muted small fw-semibold">{{ rec.generated_for_date|date:"M d" }}</span>
+            </div>
+
+            <h2 class="h6 fw-bold mb-2">{{ rec.title }}</h2>
+
+            {% if rec.explanation %}
+              <div class="p-2 rounded bg-light border mb-2 small text-dark">
+                <strong>Why:</strong> {{ rec.explanation }}
+              </div>
+            {% endif %}
+
+            <p class="text-secondary small mb-3">{{ rec.action_summary }}</p>
+
+            <div class="small fw-medium text-primary">
+              <i class="bi bi-stopwatch me-1"></i>Suggested Block: {{ rec.recommended_minutes }} minutes
+            </div>
+          </div>
+
+          <div class="px-3 py-2 border-top d-flex flex-wrap justify-content-between align-items-center gap-2 bg-light">
+            <a href="{{ rec.action_url|default:timer_fallback_url }}" class="small fw-semibold">
+              Take Action &rarr;
+            </a>
+
+            {% if rec.status == "active" %}
+              <div class="d-flex gap-2">
+                <form method="post" action="{% url 'recommendations:complete' rec.pk %}">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-outline-success btn-sm py-1 px-2">
+                    <i class="bi bi-check2 me-1"></i>Mark Completed
+                  </button>
+                </form>
+                <form method="post" action="{% url 'recommendations:dismiss' rec.pk %}">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-ghost btn-sm py-1 px-2">Dismiss</button>
+                </form>
+              </div>
+            {% else %}
+              <span class="badge badge-soft-{% if rec.status == 'completed' %}success{% else %}neutral{% endif %}">
+                {{ rec.get_status_display }}{% if rec.acted_at %} · {{ rec.acted_at|date:"M d" }}{% endif %}
+              </span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  {% include "components/_empty_state.html" with icon="bi-stars" title="No Recommendations in This View" description="All active rule triggers have been addressed, or switch tabs above to review completed and dismissed items." %}
+{% endif %}
+{% endblock %}
